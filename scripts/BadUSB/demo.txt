@@ -1,0 +1,12 @@
+REM Harmless demo: Alt-code typing works in any keyboard layout
+DELAY 1200
+GUI r
+DELAY 900
+ALTSTRING cmd
+ENTER
+DELAY 1400
+ALTSTRING color 2 & dir /c
+ENTER
+DELAY 1800
+ALTSTRING start notepad
+ENTER

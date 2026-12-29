@@ -33,6 +33,13 @@ void BleMenu::optionsMenu() {
                        }});
     options.push_back({"Bad BLE", [=]() { ducky_setup(hid_ble, true); }});
     options.push_back({"BLE Keyboard", [=]() { ducky_keyboard(hid_ble, true); }});
+#elif defined(ENABLE_BADBLE)
+    // LITE build with Bad BLE: BLE HID keyboard (DuckyScript) + interactive keyboard
+    if (BLEConnected) {
+        options.push_back({"Disconnect", [=]() { safeCleanupDuckyBLE(hid_ble); }});
+    }
+    options.push_back({"Bad BLE", [=]() { ducky_setup(hid_ble, true); }});
+    options.push_back({"BLE Keyboard", [=]() { ducky_keyboard(hid_ble, true); }});
 #endif
     options.push_back({"BLE Spam", [=]() { spamMenu(); }});
 

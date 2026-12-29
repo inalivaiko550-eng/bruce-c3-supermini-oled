@@ -1,34 +1,35 @@
-# ??????? ???????? Bruce ??? ESP32-C3 SuperMini + SSD1306 128x64
+# Оверлей прошивки Bruce для ESP32-C3 SuperMini + SSD1306 128×64
 
-????? ????? **?????? ?????????? ? ????? ?????** ???????????? upstream
-[BruceDevices/firmware](https://github.com/BruceDevices/firmware), ?????? `2b6ba4d` (?1.17?).
+Здесь лежат **только изменённые и новые** файлы относительно upstream
+[BruceDevices/firmware](https://github.com/BruceDevices/firmware), коммит `2b6ba4d` («1.17»).
 
-## ??? ????????
+## Как собрать
 
 ```bash
 git clone --recursive https://github.com/BruceDevices/firmware.git bruce-fw
 cd bruce-fw
 git checkout 2b6ba4d
 git submodule update --init --recursive
-# ??????????? ????? ??????? ?????? ?????? (????? README.md, OVERLAY_README.md ? .bin)
-xcopy /E /Y ..irmware\* .
-# ??????? ?? ????? bruce-fw ????? OVERLAY_README.md ? .bin, ???? ?????????? ???
+# скопировать файлы оверлея поверх (кроме README.md, OVERLAY_README.md и .bin)
+xcopy /E /Y ..\firmware\* .
+# удалить из bruce-fw лишние OVERLAY_README.md и .bin, если они туда попали
 pio run -e ESP32-C3-SuperMini-OLED
 ```
 
-??????? ?????: `.pio/build/ESP32-C3-SuperMini-OLED/firmware.bin` (?? ?? `Bruce-ESP32-C3-SuperMini-OLED.bin` ? ????? ???????????).
+Готовый образ: `.pio/build/ESP32-C3-SuperMini-OLED/firmware.bin` (он же `Bruce-ESP32-C3-SuperMini-OLED.bin` в корне репозитория).
 
-## ??? ???????? (??????)
+## Что изменено (кратко)
 
-| ??????? | ????? |
+| Область | Файлы |
 |---|---|
-| ?????/?????? | `boards/ESP32-C3-SuperMini-OLED/*`, `custom_4Mb_c3.csv`, `platformio.ini`, `patch.py` (???? ????? libnet80211 ??? esp32c3) |
-| ???????/UI | `src/core/display.*`, `menu_items/*`, `theme.cpp`, `lib/DisplayDrivers/src/backends/lovyan.*` (LovyanGFX I2C SSD1306 128x64, 1-bit UI), `src/core/scrollableTextArea.cpp` |
-| ??????/???? | `src/hal/inputs/buttons.cpp`, `include/MenuItemInterface.h`, `src/core/mykeyboard.cpp` |
-| ???????? ????? | `src/core/ellen_boot_gif.h`, `lib/AnimatedGIF/*` (???????? 2.2.3), `src/core/startup_app.cpp`, `src/core/config.*`, `src/core/menu_items/ConfigMenu.*` |
-| Wi-Fi (EU, thermal guard, ???????????) | `src/core/wifi/wifi_common.*`, `src/modules/wifi/*`, `src/core/menu_items/WifiMenu.*`, `src/core/serial_commands/wifi_commands.cpp`, `src/modules/wifi/wifi_recover_wordlist.h` |
-| BLE (Jammer/Spam/Sniffer, ???????????) | `src/modules/ble/*`, `src/core/menu_items/BleMenu.cpp` |
+| Плата/сборка | `boards/ESP32-C3-SuperMini-OLED/*`, `custom_4Mb_c3.csv`, `platformio.ini`, `patch.py` (фикс `libnet80211` для esp32c3) |
+| Дисплей/UI | `src/core/display.*`, `menu_items/*`, `theme.cpp`, `lib/DisplayDrivers/src/backends/lovyan.*` (LovyanGFX I2C SSD1306 128x64, 1-bit UI), `src/core/scrollableTextArea.cpp` |
+| Кнопки/ввод | `src/hal/inputs/buttons.cpp`, `include/MenuItemInterface.h`, `src/core/mykeyboard.cpp` |
+| Заставка Эллен | `src/core/ellen_boot_gif.h`, `lib/AnimatedGIF/*` (вендор 2.2.3), `src/core/startup_app.cpp`, `src/core/config.*`, `src/core/menu_items/ConfigMenu.*` |
+| Wi-Fi (EU, thermal guard, анонимность) | `src/core/wifi/wifi_common.*`, `src/modules/wifi/*`, `src/core/menu_items/WifiMenu.*`, `src/core/serial_commands/wifi_commands.cpp`, `src/modules/wifi/wifi_recover_wordlist.h` |
+| BLE (Jammer/Spam/Sniffer, анонимность) | `src/modules/ble/*`, `src/core/menu_items/BleMenu.cpp` |
+| Bad BLE (BLE HID-клавиатура, сборка 7) | `lib/Bad_Usb_Lib/*` (LED-отчёт/NumLock, `advertiseOnDisconnect`, фикс `press()` для keypad), `src/modules/badusb_ble/ducky_typer.*` (`/BadUSB`, фикс `GUI SPACE`, `ALTSTRING`), `src/core/menu_items/BleMenu.cpp`, `ConfigMenu.cpp`, `src/core/config.*` (key delay 50 мс), `src/core/serial_commands/storage_commands.cpp` (`storage write` в LITE) |
 | IR | `src/modules/ir/*` |
-| ?????? | `src/core/powerSave.cpp`, `src/core/settings.*`, `src/core/config.*`, `src/core/serial_commands/cli.cpp`, `src/core/serial_commands/storage_commands.cpp`, `src/core/sd_functions.cpp`, `src/main.cpp`, `src/modules/pwnagotchi/*`, `src/core/USBSerial/USBSerial.h`, `lib/RTC/cplus_RTC.h`, `lib/utility/AXP192.h` |
+| Прочее | `src/core/powerSave.cpp`, `src/core/settings.*`, `src/core/config.*`, `src/core/serial_commands/cli.cpp`, `src/core/serial_commands/storage_commands.cpp`, `src/core/sd_functions.cpp`, `src/main.cpp`, `src/modules/pwnagotchi/*`, `src/core/USBSerial/USBSerial.h`, `lib/RTC/cplus_RTC.h`, `lib/utility/AXP192.h` |
 
-?????? ???????? ???????????? ? ?????????? ? ? ???????? `README.md` ? `boards/ESP32-C3-SuperMini-OLED/README.md`.
+Полное описание возможностей и отличий — в корневом `README.md` и `boards/ESP32-C3-SuperMini-OLED/README.md`.

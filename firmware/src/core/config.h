@@ -104,7 +104,7 @@ public:
     int colorInverted = DEFAULT_COLOR_INVERTED;
     int mainMenuStyle = MAIN_MENU_CAROUSEL;
     int badUSBBLEKeyboardLayout = 0;
-    uint16_t badUSBBLEKeyDelay = 10;
+    uint16_t badUSBBLEKeyDelay = 50;
     bool badUSBBLEShowOutput = true;
 
     std::vector<String> disabledMenus = {};

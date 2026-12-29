@@ -232,6 +232,8 @@ void ConfigMenu::advancedMenu() {
             {"Set Device pins", [this]() { pinsMenu(); }           },
 #if !defined(LITE_VERSION)
             {"Toggle BLE API",  [this]() { enableBLEAPI(); }       },
+#endif
+#if !defined(LITE_VERSION) || defined(ENABLE_BADBLE)
             {"BadUSB/BLE",      [this]() { setBadUSBBLEMenu(); }   },
 #endif
             {"BLE name",

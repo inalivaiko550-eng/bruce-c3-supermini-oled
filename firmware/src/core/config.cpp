@@ -867,7 +867,9 @@ void BruceConfig::setBadUSBBLEKeyDelay(uint16_t value) {
 }
 
 void BruceConfig::validateBadUSBBLEKeyDelay() {
-    if (badUSBBLEKeyDelay < 0) badUSBBLEKeyDelay = 0;
+    // BLE HID drops keys below ~50 ms per key; clamp so saved 10 ms configs
+    // are fixed on load and typing stays reliable.
+    if (badUSBBLEKeyDelay < 50) badUSBBLEKeyDelay = 50;
     if (badUSBBLEKeyDelay > 500) badUSBBLEKeyDelay = 500;
 }
 

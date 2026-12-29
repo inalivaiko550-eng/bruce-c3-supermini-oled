@@ -132,7 +132,44 @@ uint32_t removeCallback(cmd *c) {
     serialDevice->println("Error removing file");
     return false;
 }
-#ifndef LITE_VERSION
+#ifdef LITE_VERSION
+// LITE: helpers.cpp is full-build only, so keep a minimal serial reader here
+// for `storage write <path> [size]` (lines until a lone EOF line or 5 s silence).
+static char *_readFileFromSerialLite(size_t fileSizeChar) {
+    char *buf = (char *)malloc(fileSizeChar + 1);
+    if (buf == NULL) {
+        serialDevice->printf("Could not allocate %d\n", fileSizeChar);
+        return NULL;
+    }
+    size_t bufSize = 0;
+    buf[0] = '\0';
+    unsigned long lastData = millis();
+    serialDevice->println("Reading input data from serial buffer until EOF");
+    serialDevice->flush();
+    while (true) {
+        if (!serialDevice->available()) {
+            if (millis() - lastData > 5000) break; // timeout
+            delay(10);
+            continue;
+        }
+        lastData = millis();
+        String currLine = serialDevice->readStringUntil('\n');
+        if (currLine.endsWith("\r")) currLine.remove(currLine.length() - 1);
+        if (currLine == "EOF") break;
+        size_t lineLength = currLine.length();
+        if (bufSize + lineLength + 2 > fileSizeChar) {
+            log_e("Input truncated!");
+            break;
+        }
+        memcpy(buf + bufSize, currLine.c_str(), lineLength);
+        bufSize += lineLength;
+        buf[bufSize++] = '\n';
+    }
+    buf[bufSize] = '\0';
+    return buf;
+}
+#endif
+
 uint32_t writeCallback(cmd *c) {
     Command cmd(c);
 
@@ -152,11 +189,22 @@ uint32_t writeCallback(cmd *c) {
     FS *fs;
     if (!getFsStorage(fs)) return false;
 
+#ifdef LITE_VERSION
+    char *txt = _readFileFromSerialLite(fileSize + 2);
+#else
     char *txt = _readFileFromSerial(fileSize + 2);
-    if (strlen(txt) == 0) return false;
+#endif
+    if (txt == NULL) return false;
+    if (strlen(txt) == 0) {
+        free(txt);
+        return false;
+    }
 
     File f = fs->open(filepath, FILE_WRITE, true);
-    if (!f) return false;
+    if (!f) {
+        free(txt);
+        return false;
+    }
 
     f.write((const uint8_t *)txt, strlen(txt));
     f.close();
@@ -166,6 +214,7 @@ uint32_t writeCallback(cmd *c) {
     return true;
 }
 
+#ifndef LITE_VERSION
 void writeByte(uint8_t byte) { serialDevice->write(&byte, 1); }
 
 // Helper function to log YModem events to file
@@ -925,11 +974,11 @@ void createStorageCommand(SimpleCLI *cli) {
     Command cmdRemove = cmd.addCommand("remove", removeCallback);
     cmdRemove.addPosArg("filepath");
 
-#ifndef LITE_VERSION
     Command cmdWrite = cmd.addCommand("write", writeCallback);
     cmdWrite.addPosArg("filepath");
     cmdWrite.addPosArg("size", "0");
 
+#ifndef LITE_VERSION
     Command cmdYmodem = cmd.addCommand("ymodem", ymodemReceiveCallback);
     cmdYmodem.addPosArg("filepath");
 #endif

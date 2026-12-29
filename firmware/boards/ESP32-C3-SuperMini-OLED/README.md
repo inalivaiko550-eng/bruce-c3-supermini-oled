@@ -9,13 +9,13 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 | Параметр | Значение |
 |---|---|
 | Env PlatformIO | `ESP32-C3-SuperMini-OLED` (`boards/ESP32-C3-SuperMini-OLED/`) |
-| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 496 880 Б (0x261970), прошивать по адресу **0x0** |
-| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 431 344 Б / 0x251970) |
+| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 536 304 Б (0x26B370), прошивать по адресу **0x0** |
+| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 470 768 Б / 0x25B370) |
 | Флеш | 4 МБ, DIO, 80 МГц; разделы: nvs 24K, factory 3776K (0x10000..0x3C0000), spiffs/LittleFS 256K (0x3C0000..0x400000) |
-| RAM | 70 804 Б из 327 680 (21.6%), Flash 58.3% (2 252 538 Б из 3 866 624) |
-| SHA256 образа | `7557FD2FE693F3AD0EEE0F504D2640780B866DA87E3BCB206B9471324DF15F66` |
-| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (2 513 792 Б, SHA256 `84A814601B0C7548AAB110DF513F527EF7C388CBDF8A52BA0AACB90ADFEB1C5C`) |
-| Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
+| RAM | 70 964 Б из 327 680 (21.7%), Flash 59.1% (2 285 914 Б из 3 866 624) |
+| SHA256 образа | `8A6A0ECFBBF0F3D3E3C18488CEE9DFC87868080133BBCC504CA1CED831BF64F5` |
+| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 6: 2 496 880 Б, SHA256 `7557FD2FE693F3AD0EEE0F504D2640780B866DA87E3BCB206B9471324DF15F66`) |
+| Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS, + `ENABLE_BADBLE=1` Bad BLE) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
 
 Стоковая `custom_4Mb.csv` (factory 2.44 МиБ) не вмещала прежние разросшиеся сборки,
 поэтому добавлена `custom_4Mb_c3.csv` с увеличенным factory (3.69 МиБ) и LittleFS 256 КБ.
@@ -52,14 +52,14 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 
 - **WiFi:** AP info, Wifi Atks (deauth/beacon/handshake-сниффер), **Evil WiFi** (Evil Portal + Evil Portal Auto), NetCut, Wireguard,
   Responder, Brucegotchi, **Sniffer**, **WiFi Pass Recovery**, Config.
-- **BLE:** BLE Spam, **BLE Sniffer**, **BLE Jammer**.
+- **BLE:** **Bad BLE**, **BLE Keyboard**, `Disconnect` (когда ПК подключён), BLE Spam, **BLE Sniffer**, **BLE Jammer**.
 - **IR**, **Files** (LittleFS/WebUI/Connect/Mass Storage), **Others** (QRCodes; остальное скрыто как неподдерживаемое на C3),
   **Config** (Display & UI, Custom, System Config, Power, About).
 - **Почищено в меню (128×64, моно):** из `Config → Display & UI` убраны `Brightness`, `Orientation`
   (поворот жёстко = 2), `UI Color`, `UI Theme`, `Menu Layout` (сетка на 128×64 нечитаема — всегда список),
   остался только `Screen Off`; в `Config → System Config → Advanced → Set Device pins` остались
-  `I2C Finder` и `UART Pins` (убраны `SDCard Pins`, `BadUSB Pins`, `Buzzer Pin`, `Mic Pins`); `BadUSB/BLE` и `Toggle BLE API`
-  скрыты в LITE; из `Others` убран `Megalodon`. **Brucegotchi оставлен** (`WiFi → Brucegotchi`).
+  `I2C Finder` и `UART Pins` (убраны `SDCard Pins`, `BadUSB Pins`, `Buzzer Pin`, `Mic Pins`); `Toggle BLE API`
+  скрыт в LITE, а `BadUSB/BLE` (Keyboard Layout, Key Delay, Show Output) возвращён в сборке 7 вместе с Bad BLE; из `Others` убран `Megalodon`. **Brucegotchi оставлен** (`WiFi → Brucegotchi`).
   В `env_light.lib_deps` (`platformio.ini`) убраны неиспользуемые PN532, MFRC522v2, ESP-ChameleonUltra, RF24,
   SmartRC-CC1101, TinyGPSPlus, FFT и Adafruit BusIO (FFT-инклюд в `mic.h` под `#if defined(HAS_MICROPHONE)`).
 - **Убрано полностью** (код исключён из сборки через `build_src_filter`, ссылки вычищены из core):
@@ -131,6 +131,33 @@ GPIO11–17 заняты флеш-памятью, GPIO18/19 — USB, GPIO20/21 �
   - **Ограничения Windows-режимов:** Swift Pair-попап есть только в Windows 10 (1703+) и 11; Windows 8/8.1 BLE поддерживают,
     но Swift Pair там нет (устройство просто появляется в списке Bluetooth); в Windows XP/Vista/7 нативного BLE-стека нет,
     поэтому пункты `Win 7 / Vista / XP` шлют только именованный BLE-beacon (его увидят BLE-сканеры/телефоны, но не сама ОС).
+
+## Новое в сборке 7 (29.12.2026): Bad BLE
+
+- **BLE HID-клавиатура в LITE.** В сборку добавлен флаг `-DENABLE_BADBLE=1` (`boards/ESP32-C3-SuperMini-OLED/ESP32-C3-SuperMini-OLED.ini`): гейты
+  `#if !defined(LITE_VERSION) || defined(ENABLE_BADBLE)` в `ducky_typer.h/.cpp`, пункты `BLE → Bad BLE` и `BLE → BLE Keyboard`
+  (+ `Disconnect`, когда ПК подключён), в `Config → System Config → Advanced` снова виден `BadUSB/BLE` (Keyboard Layout, Key Delay, Show Output).
+  USB BadUSB на ESP32-C3 невозможен (у C3 нет USB OTG HID, только USB-Serial/JTAG), поэтому Bad BLE работает по Bluetooth BLE.
+- **Скрипты:** DuckyScript-файлы `*.txt` из `/BadUSB` (если папки нет — из корня LittleFS); меню `Bad BLE → LittleFS → файл`.
+  Заливка по Serial CLI (работает и в LITE): `storage write /BadUSB/name.txt <размер>` → текст → строка `EOF`
+  (`_readFileFromSerialLite` в `storage_commands.cpp`; `writeByte`/Ymodem остались только для полной сборки). Примеры — в `scripts/BadUSB/`.
+- **Независимость от раскладки ПК:** `ALTSTRING <текст>` печатает ASCII-латиницу Alt-кодами цифровой клавиатуры — работает и при русской,
+  и при английской раскладке (на ПК проверено: `ALTSTRING cmd` в окне «Выполнить» даёт `cmd`). `ALTCHAR`/`ALTCODE` — одна буква/код.
+  `BleKeyboard::ensureNumLockOn()` сам включает NumLock, если хост сообщил в LED-отчёте, что он выключен (LED-отчёт теперь логируется
+  только при изменении: `BRUCE KEYBOARD: LED report 0x01 (numlock=1)`). `sendAltString` на время Alt-кодов снижает задержку отчётов до 20 мс
+  (~0.3–0.4 с/символ), затем возвращает `badUSBBLEKeyDelay`.
+- **Исправления BLE-стека:**
+  - `BleKeyboard::begin()` вызывает `advertiseOnDisconnect(true)` — после обрыва связи реклама перезапускается и ПК может переподключиться сам;
+  - `BleKeyboard::press()`: коды `KEY_KP_ENTER`/`KEY_KP_1..KEY_KP_7` (0xE0..0xE7) больше не перехватываются веткой «raw HID modifier» —
+    все `0x88..0xEB` из `keys.h` маппятся в HID usage `k - 0x88`, поэтому цифры цифровой клавиатуры реально доходят до хоста;
+  - `onDisconnect` сбрасывает `m_subCount`, когда подключений не осталось;
+  - `badUSBBLEKeyDelay` по умолчанию 50 мс (было 10), `validateBadUSBBLEKeyDelay()` клампит 50..500 — BLE HID не теряет клавиши на 10 мс;
+  - `findDuckyCommand`/`findDuckyCombination` больше не используют общий статический кэш (указатели алиасились, и `GUI SPACE` нажимал только `SPACE`).
+- **Проверено на реальной плате (COM11 + Windows):** спаривание BLE (bleak `pair()`), появление «Клавиатура HID» в Windows, авто-переподключение
+  и подписка на уведомления; `GUI SPACE` в `t1.txt` переключил раскладку Run-диалога 0x0419 → 0x0409 и напечатал `cmd`;
+  `demo.txt` на русской раскладке: `GUI r` → `ALTSTRING cmd` → `ENTER` → `color 2 & dir /c` → `start notepad` — открылись cmd и Блокнот.
+- **Нюанс:** полный образ по `0x0` стирает NVS (ключи спаривания BLE). После перепрошивки удалите старое устройство в Windows
+  (Параметры → Bluetooth) и спарьте заново.
 
 ## Прошивка
 
@@ -276,6 +303,11 @@ C:\Users\IVAN\.platformio\penv\Scripts\pio.exe run -e ESP32-C3-SuperMini-OLED -t
   форсируются), `build_src_filter` без `tururururu.cpp`/`timer.cpp`, `platformio.ini` `env_light.lib_deps` без
   PN532/MFRC522v2/ChameleonUltra/RF24/SmartRC-CC1101/TinyGPSPlus/FFT/Adafruit BusIO, `mic.h` (`<fft.h>` под `HAS_MICROPHONE`).
   Brucegotchi не тронут. Батарейный делитель/ADC не добавлялись (плата остаётся rev 1.0).
+- 29.12 (сборка 7, Bad BLE): `lib/Bad_Usb_Lib/{Bad_Usb_Lib.h,BleKeyboard.h,BleKeyboard.cpp}` (HID LED-отчёт/NumLock,
+  `ensureNumLockOn`, `advertiseOnDisconnect`, фикс `press()` для keypad), `src/modules/badusb_ble/ducky_typer.{h,cpp}`
+  (гейты `ENABLE_BADBLE`, `/BadUSB` с фолбэком на `/`, фикс кэша `findDuckyCommand/findDuckyCombination`, `ALTSTRING`/`ALTCHAR`/`ALTCODE`),
+  `src/core/menu_items/BleMenu.cpp`, `ConfigMenu.cpp`, `src/core/config.{h,cpp}` (key delay 50 мс, кламп 50..500),
+  `src/core/serial_commands/storage_commands.cpp` (`storage write` в LITE), `ESP32-C3-SuperMini-OLED.ini` (`-DENABLE_BADBLE=1`).
 
 ### Про окружение PlatformIO
 
@@ -285,6 +317,8 @@ Temporary-каталоги компилятора на C: — на момент 
 
 ## Важно
 
+- Сборка 7 (Bad BLE, 29.12.2026, вечер) прошита на плату и проверена на Windows: спаривание BLE HID, `GUI SPACE` (Win+Space) и
+  `ALTSTRING`-скрипты на русской раскладке (см. раздел «Новое в сборке 7»). Образ: 2 536 304 Б, SHA256 `8A6A0ECFBBF0F3D3E3C18488CEE9DFC87868080133BBCC504CA1CED831BF64F5`.
 - Сборка 29.12 (вечер, с фиксом гифки и `Random / All`) прошита на реальную плату (ESP32-C3 SuperMini + SSD1306, COM11) и проверена:
   загрузка до главного меню, `[GIF] 128x64 frames=12 err=0`, `[BOOT] Ellen GIF played` (гифка реально рисуется, не чёрная),
   миграция конфига (`configVersion 2`, `dimmerSet 120`, `bootAnim 0`, `anonAttacks true`), CLI `settings dimmerSet 180/999/120` → `180/600/120`, `ls /`.

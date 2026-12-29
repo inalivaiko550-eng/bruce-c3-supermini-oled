@@ -9,7 +9,8 @@
 | Папка | Что там |
 |---|---|
 | `firmware/` | Оверлей прошивки: изменённые и новые файлы поверх upstream Bruce `2b6ba4d` (1.17). См. `firmware/OVERLAY_README.md`. |
-| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 496 880 Б, сборка 6) — прошит и проверен на ESP32-C3 SuperMini. |
+| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 536 304 Б, сборка 7) — прошит и проверен на ESP32-C3 SuperMini. |
+| `scripts/BadUSB/` | Примеры DuckyScript для Bad BLE (`demo`, `lock`, `reboot`, `shutdown`): латиница через `ALTSTRING`, не зависит от раскладки ПК. |
 | `hardware/` | KiCad-проект платы-носителя «Ellen Edition», герберы, BOM, DRC, рендеры, скрипты генерации. |
 | `case/` | Параметрический корпус Flipper 46×90×15 мм (Python → чертежи PDF/PNG). |
 | `tools/make_ellen_boot.py`, `ellen_boot/` | Генератор встроенной GIF-заставки Эллен 128×64 (12 кадров). |
@@ -21,7 +22,10 @@
 - **Кнопки:** PREV/UP = GPIO1, NEXT/DOWN = GPIO0, SEL/OK = GPIO6 (все на GND, внутренние подтяжки). Esc = PREV+NEXT или удержание SEL ~600 мс. **GPIO19 не используется.**
 - **Заставка Эллен:** встроенный моно GIF 128×64 (12 кадров, 110 мс/кадр, ~1.3 с), любая кнопка — пропуск. Config → Custom → Boot Anim: Ellen / Custom file (`/boot.gif` или `/boot.jpg` в LittleFS) / Off.
 - **Главное меню:** WiFi, BLE, IR, Files, Others, Config.
-- **Чистка меню (сборка 5):** в `Config → Display & UI` только `Screen Off` (убраны Brightness, Orientation, UI Color, UI Theme, Menu Layout — сетка на 128×64 нечитаема, всегда список); в `Pins Setup` только `I2C Finder` и `UART Pins`; из `Others` убран Megalodon; `BadUSB/BLE` скрыт в LITE; **Brucegotchi оставлен**. Из `lib_deps` убраны неиспользуемые PN532, MFRC522v2, ChameleonUltra, RF24, SmartRC-CC1101, TinyGPSPlus, FFT, Adafruit BusIO. Контроль батареи в прошивку не добавлялся (плата rev 1.0 без делителя).
+- **Чистка меню (сборка 5):** в `Config → Display & UI` только `Screen Off` (убраны Brightness, Orientation, UI Color, UI Theme, Menu Layout — сетка на 128×64 нечитаема, всегда список); в `Pins Setup` только `I2C Finder` и `UART Pins`; из `Others` убран Megalodon; `BadUSB/BLE` скрыт в LITE (в сборке 7 возвращён вместе с Bad BLE); **Brucegotchi оставлен**. Из `lib_deps` убраны неиспользуемые PN532, MFRC522v2, ChameleonUltra, RF24, SmartRC-CC1101, TinyGPSPlus, FFT, Adafruit BusIO. Контроль батареи в прошивку не добавлялся (плата rev 1.0 без делителя).
+- **Bad BLE (сборка 7):** в `BLE` появились `Bad BLE` (DuckyScript-скрипты из `/BadUSB/*.txt`), `BLE Keyboard` (интерактивная BLE-клавиатура) и `Disconnect` (когда ПК подключён). Работает как BLE HID-клавиатура: ПК (Windows/Android/iOS/macOS/Linux) нужно один раз спарить с устройством (в Windows: Параметры → Bluetooth → добавить устройство; имя — `BLE name` в `Config → System Config → Advanced`). Включено в LITE флагом `-DENABLE_BADBLE=1`. **USB BadUSB на ESP32-C3 невозможен** — у C3 нет USB OTG HID (только USB-Serial/JTAG), поэтому только Bad BLE по Bluetooth.
+  - **Скрипты и раскладка:** `STRING` печатает по текущей раскладке ПК (в русской получается кириллица), `GUI SPACE` (Win+Space) переключает раскладку, но это тумблер. Чтобы латиница вводилась **независимо от раскладки**, в скриптах используется `ALTSTRING <текст>` — Alt-коды цифровой клавиатуры (работают и в RU, и в EN; NumLock включается сам по LED-отчёту хоста, ~0.3–0.4 с/символ). Есть также `ALTCHAR`/`ALTCODE` (одна буква/код). Пример: `GUI r` → `DELAY 900` → `ALTSTRING cmd` → `ENTER`.
+  - **Загрузка скриптов** (Serial CLI, работает и в LITE): `storage write /BadUSB/name.txt <размер>` → построчно текст скрипта → строка `EOF`. Готовые примеры — в `scripts/BadUSB/`.
 - **WiFi (LITE-сборка, EU):** регион EU (каналы 1–13, TX ≤ 13 дБм), deauth/beacon/evil portal/netcut/sniffer/recover и др. Встроенный `deauthThermalGuard()`: при ≥65 °C — пауза 200 мс, при ≥78 °C — до 25×100 мс с выходом по Esc (подключён во все атаки/сканеры).
 - **BLE:** Jammer, Spam (Scan & Target / Mass Spam, 7 типов + `Random / All`, ручной выбор профиля или авто по платформе), Sniffer. В `Android Device Alert` — выбор бренда: All Brands, Samsung, Google Pixel, Xiaomi, Redmi, POCO, Realme, OPPO, OnePlus, Vivo, iQOO, Nokia, Tecno/Infinix, Alcatel/TCL, ZTE/Nubia, Motorola, Nothing, Honor/Huawei, Sony, JBL, Bose, Anker/soundcore, LG, Generic Android (у каждого бренда свои Fast Pair model ID + Samsung EasySetup, Xiaomi Quick Connect, vivo/iQOO TWS и геймпады). В `Windows Swift Pair` — версии `Win 11 SwiftPair`, `Win 10 SwiftPair`, `Win 8.1 BLE list`, `Win 8 BLE list`, `Win 7`, `Vista`, `XP` + `Random / All`, пресеты и свои имена. Swift Pair-попапы работают в Windows 10 (1703+) и 11; в Windows 8/8.1 BLE есть, но без Swift Pair (устройство видно в списке Bluetooth); в XP/Vista/7 нативного BLE-стека нет — это только именованный BLE-beacon.
 - **IR:** передатчик GPIO10 (через ключ Q1 на IR-светодиод), приёмник TSOP38238 на GPIO4; TV-B-Gone, Custom IR, Jammer.
@@ -56,7 +60,9 @@ Windows, PowerShell (порт COM11 заменить на свой):
 
 Или в Arduino IDE / Flash Download Tool: адрес `0x0`, режим DIO, 80 МГц, 4 МБ. После прошивки ESP перезагружается, через ~3 с появляется главное меню (перед ним — заставка Эллен).
 
-SHA256 образа: `7557FD2FE693F3AD0EEE0F504D2640780B866DA87E3BCB206B9471324DF15F66`.
+SHA256 образа: `8A6A0ECFBBF0F3D3E3C18488CEE9DFC87868080133BBCC504CA1CED831BF64F5`.
+
+> ⚠️ Полный образ по адресу `0x0` стирает NVS, где хранятся ключи спаривания BLE. После перепрошивки, если ПК помнит старое устройство, отвяжите его в Windows (Параметры → Bluetooth → удалить устройство) и спарьте заново.
 
 ## Сборка прошивки из исходников
 
@@ -86,7 +92,7 @@ pio run -e ESP32-C3-SuperMini-OLED
 ### Релиз v1.0.0
 
 В [Releases](https://github.com/inalivaiko550-eng/bruce-c3-supermini-oled/releases/tag/v1.0.0) лежат:
-- `Bruce-ESP32-C3-SuperMini-OLED.bin` — прошивка;
+- `Bruce-ESP32-C3-SuperMini-OLED.bin` — прошивка (сборка 7, с Bad BLE);
 - `BruceC3_Ellen.kicad_pcb` и `BruceC3_Ellen.kicad_pro` — проект платы KiCad 10;
 - `BruceC3_Ellen_v1.0_gerbers.zip` — герберы + drill для заказа платы;
 - `BOM.md` / `BOM.csv` — перечень компонентов;
@@ -107,6 +113,8 @@ pio run -e ESP32-C3-SuperMini-OLED
 - Wi-Fi регион жёстко EU (1–13 каналы, 13 дБм) через linker-wrap `__wrap_esp_wifi_set_mode`/`__wrap_esp_wifi_start`.
 - На ESP32-C3 нет SD-слота в этой сборке — доступен LittleFS 256 КБ; `/boot.gif` с SD не проверялся (нет слота).
 - GPIO19 занят USB и в этой плате не используется.
+- Bad BLE работает только по Bluetooth (BLE HID) и требует спаривания с ПК; USB BadUSB на ESP32-C3 невозможен. Скрипты лежат в `/BadUSB` (если папки нет — ищутся в корне LittleFS).
+- Прошивка полного образа по `0x0` стирает NVS и ключи спаривания BLE — после перепрошивки устройство нужно спарить заново (предварительно удалив старую привязку в ПК).
 - Рисунок Эллен — фанатская дань уважения; исходный GIF сгенерирован `tools/make_ellen_boot.py` и встроен в прошивку (`src/core/ellen_boot_gif.h`).
 
 ## Лицензия и благодарности
