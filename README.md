@@ -9,7 +9,7 @@
 | Папка | Что там |
 |---|---|
 | `firmware/` | Оверлей прошивки: изменённые и новые файлы поверх upstream Bruce `2b6ba4d` (1.17). См. `firmware/OVERLAY_README.md`. |
-| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 491 664 Б, сборка 5) — прошит и проверен на ESP32-C3 SuperMini. |
+| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 496 880 Б, сборка 6) — прошит и проверен на ESP32-C3 SuperMini. |
 | `hardware/` | KiCad-проект платы-носителя «Ellen Edition», герберы, BOM, DRC, рендеры, скрипты генерации. |
 | `case/` | Параметрический корпус Flipper 46×90×15 мм (Python → чертежи PDF/PNG). |
 | `tools/make_ellen_boot.py`, `ellen_boot/` | Генератор встроенной GIF-заставки Эллен 128×64 (12 кадров). |
@@ -23,7 +23,7 @@
 - **Главное меню:** WiFi, BLE, IR, Files, Others, Config.
 - **Чистка меню (сборка 5):** в `Config → Display & UI` только `Screen Off` (убраны Brightness, Orientation, UI Color, UI Theme, Menu Layout — сетка на 128×64 нечитаема, всегда список); в `Pins Setup` только `I2C Finder` и `UART Pins`; из `Others` убран Megalodon; `BadUSB/BLE` скрыт в LITE; **Brucegotchi оставлен**. Из `lib_deps` убраны неиспользуемые PN532, MFRC522v2, ChameleonUltra, RF24, SmartRC-CC1101, TinyGPSPlus, FFT, Adafruit BusIO. Контроль батареи в прошивку не добавлялся (плата rev 1.0 без делителя).
 - **WiFi (LITE-сборка, EU):** регион EU (каналы 1–13, TX ≤ 13 дБм), deauth/beacon/evil portal/netcut/sniffer/recover и др. Встроенный `deauthThermalGuard()`: при ≥65 °C — пауза 200 мс, при ≥78 °C — до 25×100 мс с выходом по Esc (подключён во все атаки/сканеры).
-- **BLE:** Jammer, Spam (Scan & Target / Mass Spam, 7 типов + `Random / All`, ручной выбор профиля или авто по платформе), Sniffer.
+- **BLE:** Jammer, Spam (Scan & Target / Mass Spam, 7 типов + `Random / All`, ручной выбор профиля или авто по платформе), Sniffer. В `Android Device Alert` — выбор бренда: All Brands, Samsung, Google Pixel, Xiaomi, Redmi, POCO, Realme, OPPO, OnePlus, Vivo, iQOO, Nokia, Tecno/Infinix, Alcatel/TCL, ZTE/Nubia, Motorola, Nothing, Honor/Huawei, Sony, JBL, Bose, Anker/soundcore, LG, Generic Android (у каждого бренда свои Fast Pair model ID + Samsung EasySetup, Xiaomi Quick Connect, vivo/iQOO TWS и геймпады). В `Windows Swift Pair` — версии `Win 11 SwiftPair`, `Win 10 SwiftPair`, `Win 8.1 BLE list`, `Win 8 BLE list`, `Win 7`, `Vista`, `XP` + `Random / All`, пресеты и свои имена. Swift Pair-попапы работают в Windows 10 (1703+) и 11; в Windows 8/8.1 BLE есть, но без Swift Pair (устройство видно в списке Bluetooth); в XP/Vista/7 нативного BLE-стека нет — это только именованный BLE-beacon.
 - **IR:** передатчик GPIO10 (через ключ Q1 на IR-светодиод), приёмник TSOP38238 на GPIO4; TV-B-Gone, Custom IR, Jammer.
 - **Анонимность:** `anonAttacks` (по умолчанию вкл.) — случайные MAC/hostname/SSID в Wi-Fi атаках/Evil Portal, BLE Jammer/Spam/Sniffer. CLI: `settings anonAttacks 0|1`.
 - **Автосон:** по умолчанию 120 с (0…600, шаг 10), диммер за 5 с; в Config → «Screen Off». Миграция старого `/bruce.conf` (`dimmerSet == 60` → 120 с).
@@ -56,7 +56,7 @@ Windows, PowerShell (порт COM11 заменить на свой):
 
 Или в Arduino IDE / Flash Download Tool: адрес `0x0`, режим DIO, 80 МГц, 4 МБ. После прошивки ESP перезагружается, через ~3 с появляется главное меню (перед ним — заставка Эллен).
 
-SHA256 образа: `2E7AD4AB043571C273F1DBD52EC38C0D43AB738F03D4B9B89A35C7E917D611A4`.
+SHA256 образа: `7557FD2FE693F3AD0EEE0F504D2640780B866DA87E3BCB206B9471324DF15F66`.
 
 ## Сборка прошивки из исходников
 
@@ -102,6 +102,7 @@ pio run -e ESP32-C3-SuperMini-OLED
 
 - **Атаки и зарядку одновременно не включать** — boost и TP4056 греются, батарея разряжается быстрее.
 - BLE-реклама широковещательная: `Scan & Target` выбирает цель/профиль, но пакет слышат все устройства платформы в радиусе действия.
+- BLE-спам Windows: Swift Pair-попап возможен только в Windows 10 (1703+) и 11; Windows 8/8.1 показывают устройство в списке Bluetooth (без попапа); в Windows XP/Vista/7 нет нативного BLE-стека — режимы `Win 7 / Vista / XP` шлют только именованный BLE-beacon (поймать его можно лишь внешним BLE-адаптером/телефоном).
 - Evil Portal Auto работает только в 2.4 ГГц; открытый клон сети не автоподключается; WPA3/PMF игнорируют deauth; словарь топ-1000 проверяется ~7 паролей/с (~145 с).
 - Wi-Fi регион жёстко EU (1–13 каналы, 13 дБм) через linker-wrap `__wrap_esp_wifi_set_mode`/`__wrap_esp_wifi_start`.
 - На ESP32-C3 нет SD-слота в этой сборке — доступен LittleFS 256 КБ; `/boot.gif` с SD не проверялся (нет слота).

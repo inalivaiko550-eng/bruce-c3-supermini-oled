@@ -9,11 +9,11 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 | Параметр | Значение |
 |---|---|
 | Env PlatformIO | `ESP32-C3-SuperMini-OLED` (`boards/ESP32-C3-SuperMini-OLED/`) |
-| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 491 664 Б (0x260510), прошивать по адресу **0x0** |
-| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 426 128 Б / 0x250510) |
+| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 496 880 Б (0x261970), прошивать по адресу **0x0** |
+| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 431 344 Б / 0x251970) |
 | Флеш | 4 МБ, DIO, 80 МГц; разделы: nvs 24K, factory 3776K (0x10000..0x3C0000), spiffs/LittleFS 256K (0x3C0000..0x400000) |
-| RAM | 70 636 Б из 327 680 (21.6%), Flash 58.1% (2 247 718 Б из 3 866 624) |
-| SHA256 образа | `2E7AD4AB043571C273F1DBD52EC38C0D43AB738F03D4B9B89A35C7E917D611A4` |
+| RAM | 70 804 Б из 327 680 (21.6%), Flash 58.3% (2 252 538 Б из 3 866 624) |
+| SHA256 образа | `7557FD2FE693F3AD0EEE0F504D2640780B866DA87E3BCB206B9471324DF15F66` |
 | Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (2 513 792 Б, SHA256 `84A814601B0C7548AAB110DF513F527EF7C388CBDF8A52BA0AACB90ADFEB1C5C`) |
 | Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
 
@@ -110,8 +110,17 @@ GPIO11–17 заняты флеш-памятью, GPIO18/19 — USB, GPIO20/21 �
     `Windows Swift Pair`, `Samsung BLE Spam`, `BLE Beacon Spam`) → список устройств/пресетов этого типа, где **последним пунктом всегда `Random / All`**:
     - `Apple Pairing Prompt` / `Apple Not Your Device` — 27 устройств (AirPods/Beats/AirTag) + `Random / All` (случайное устройство каждый пакет);
     - `Apple Action Modal` — 12 модалов + `Random / All`;
-    - `Android Device Alert` — Pixel Fast Pair, Generic Android Alert, `Random / All` (смесь Google Fast Pair и Samsung-payload каждый пакет);
-    - `Windows Swift Pair` — 6 пресетов, `Random / All` (случайный пресет каждый пакет), сохранённые свои имена и `+ Add New Custom Name`;
+    - `Android Device Alert` — выбор бренда (24 пункта): `All Brands (Random)` (смесь всех брендов и вендорских payload'ов каждый пакет),
+      `Samsung` (EasySetup Buds/Watch + Fast Pair), `Google Pixel`, `Xiaomi` (Quick Connect + Fast Pair), `Redmi`, `POCO`,
+      `Realme`, `OPPO`, `OnePlus`, `Vivo` (TWS-пейлоад 0x0837/0x8486 с удержанием модели 3–5 с + геймпад), `iQOO`, `Nokia`,
+      `Tecno / Infinix` (oraimo), `Alcatel / TCL`, `ZTE / Nubia`, `Motorola`, `Nothing`, `Honor / Huawei` (Super Device + Fast Pair),
+      `Sony`, `JBL`, `Bose`, `Anker / soundcore`, `LG`, `Generic Android`. У каждого бренда свои Fast Pair model ID (Android-попап
+      «New device nearby» показывают устройства с Google Play Services); у брендов без публичных Fast Pair ID (ZTE/Nubia, Generic)
+      идёт общий пул Fast Pair;
+    - `Windows Swift Pair` — 7 версий: `Win 11 SwiftPair`, `Win 10 SwiftPair` (реальные Swift Pair-попапы, случайные имена
+      Surface/Windows/Xbox каждый пакет), `Win 8.1 BLE list`, `Win 8 BLE list` (именованный BLE-реклама, устройство видно в списке
+      Bluetooth без попапа), `Win 7 (no BLE)`, `Win Vista (no BLE)`, `Win XP (no BLE)` (нативного BLE-стека в этих ОС нет — идёт
+      именованный BLE-beacon); затем `Random / All` (смесь всех версий и пресетов), 6 пресетов, сохранённые свои имена и `+ Add New Custom Name`;
     - `Samsung BLE Spam` — Galaxy Buds, Galaxy Watch, Generic Samsung, `Random / All` (случайно Buds/Watch каждый пакет);
     - `BLE Beacon Spam` — 5 пресетов, `Random / All` (случайное имя beacon каждый пакет), сохранённые свои имена и `+ Add New Custom Name`.
     Дальше конфиг (Adv ms, Gap ms, TX Power, MAC Rand) → запуск. Конкретный пресет спамит только себя, `Random / All` — все устройства этого типа по очереди/случайно.
@@ -119,6 +128,9 @@ GPIO11–17 заняты флеш-памятью, GPIO18/19 — USB, GPIO20/21 �
     конкретное устройство-цель, но пакет соответствующего платформе профиля физически слышат все устройства этой платформы в радиусе;
     отправить popup-рекламу ровно одному телефону стандартным BLE нельзя (для этого нужна бы была connectable-атака, а не popup-спам).
     Для отладки в serial выводятся строки `[BLESPAM] scan: ...`, `[BLESPAM] dev ...`, `[BLESPAM] target ...`, `[BLESPAM] run start/stop ...`.
+  - **Ограничения Windows-режимов:** Swift Pair-попап есть только в Windows 10 (1703+) и 11; Windows 8/8.1 BLE поддерживают,
+    но Swift Pair там нет (устройство просто появляется в списке Bluetooth); в Windows XP/Vista/7 нативного BLE-стека нет,
+    поэтому пункты `Win 7 / Vista / XP` шлют только именованный BLE-beacon (его увидят BLE-сканеры/телефоны, но не сама ОС).
 
 ## Прошивка
 
