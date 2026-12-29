@@ -93,6 +93,9 @@ void _post_setup_gpio() {
     // Forced here as well, so a stale config file cannot override it.
     bruceConfigPins.rotation = 2;
     tft.setRotation(2);
+
+    // 128x64 mono: the grid main menu is unreadable; always use the list (carousel) layout.
+    bruceConfig.mainMenuStyle = MAIN_MENU_CAROUSEL;
 #endif
 
     // GPIO6 is the OK/SEL button: a stale saved pins config must not keep any optional

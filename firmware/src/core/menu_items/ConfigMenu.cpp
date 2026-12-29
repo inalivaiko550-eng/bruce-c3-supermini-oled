@@ -63,16 +63,11 @@ void ConfigMenu::optionsMenu() {
 **********************************************************************/
 void ConfigMenu::displayUIMenu() {
     while (true) {
+        // 128x64 1-bit OLED (C3 SuperMini build): only the screen-off timer is useful here.
+        // Brightness (SSD1306 contrast), Orientation (forced to 2 by the board interface),
+        // Menu Layout (grid), UI Color and UI Theme (monochrome panel) were removed.
         std::vector<Option> localOptions = {
-            {"Brightness",  [this]() { setBrightnessMenu(); }               },
             {"Screen Off",  [this]() { setDimmerTimeMenu(); }               },
-            {"Orientation", [this]() { lambdaHelper(gsetRotation, true)(); }},
-            {"Menu Layout", [this]() { setMainMenuStyleMenu(); }            },
-            {"UI Color",    [this]() { setUIColor(); }                      },
-            {"UI Theme",    [this]() { setTheme(); }                        },
-#if defined(HAS_RESISTIVE_TOUCH)
-            {"Calibrate Touch", []() { calibrateTouch(); }                  },
-#endif
             {"Back",        []() {}                                         },
         };
 
@@ -336,22 +331,10 @@ void ConfigMenu::devMenu() {
 **********************************************************************/
 void ConfigMenu::pinsMenu() {
     while (true) {
+        // C3 SuperMini carrier board has no SD slot, BadUSB UART, speaker/buzzer or microphone.
         std::vector<Option> localOptions = {
             {"I2C Finder",   [this]() { find_i2c_addresses(); }                       },
-            {"SDCard Pins",  [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },
-            {"I2C Pins",     [this]() { setI2CPinsMenu(bruceConfigPins.i2c_bus); }    },
             {"UART Pins",    [this]() { setUARTPinsMenu(bruceConfigPins.uart_bus); }  },
-            {"BadUSB Pins",  [this]() { setUARTPinsMenu(bruceConfigPins.badusb_bus); }},
-#if defined(HAS_SPEAKER)
-            {"Speaker Pins",   []() { setSpeakerPinsMenu(bruceConfigPins.speaker_bus); }},
-#else
-            {"Buzzer Pin",     []() { setBuzzerPinMenu(); }                             },
-#endif
-#if defined(HAS_MICROPHONE)
-            {"Mic Pins",       []() { setMicPinsMenu(bruceConfigPins.mic_bus); }        },
-#endif
-            //{"Serial use USB",  [this]() { switchToUSBSerial(); }                       },
-            //{"Serial use UART", [this]() { switchToUARTSerial(); }                      },
             {"Back",           []() {}                                                  },
         };
 

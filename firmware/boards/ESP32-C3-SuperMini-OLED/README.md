@@ -9,11 +9,11 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 | Параметр | Значение |
 |---|---|
 | Env PlatformIO | `ESP32-C3-SuperMini-OLED` (`boards/ESP32-C3-SuperMini-OLED/`) |
-| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 514 304 Б (0x265D80), прошивать по адресу **0x0** |
-| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 448 768 Б / 0x255D80) |
+| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 491 664 Б (0x260510), прошивать по адресу **0x0** |
+| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 426 128 Б / 0x250510) |
 | Флеш | 4 МБ, DIO, 80 МГц; разделы: nvs 24K, factory 3776K (0x10000..0x3C0000), spiffs/LittleFS 256K (0x3C0000..0x400000) |
-| RAM | 70 836 Б из 327 680 (21.6%), Flash 58.6% (2 266 100 Б из 3 866 624) |
-| SHA256 образа | `19EC6295FA3CD4B8136924F74DA6864EEBBAAA78BAA3AEF5A3D80CB7B93618B8` |
+| RAM | 70 636 Б из 327 680 (21.6%), Flash 58.1% (2 247 718 Б из 3 866 624) |
+| SHA256 образа | `2E7AD4AB043571C273F1DBD52EC38C0D43AB738F03D4B9B89A35C7E917D611A4` |
 | Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (2 513 792 Б, SHA256 `84A814601B0C7548AAB110DF513F527EF7C388CBDF8A52BA0AACB90ADFEB1C5C`) |
 | Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
 
@@ -53,11 +53,18 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 - **WiFi:** AP info, Wifi Atks (deauth/beacon/handshake-сниффер), **Evil WiFi** (Evil Portal + Evil Portal Auto), NetCut, Wireguard,
   Responder, Brucegotchi, **Sniffer**, **WiFi Pass Recovery**, Config.
 - **BLE:** BLE Spam, **BLE Sniffer**, **BLE Jammer**.
-- **IR**, **Files** (SDCard/LittleFS/WebUI/Connect/Mass Storage), **Others** (QRCodes, Megalodon, Microphone),
-  **Config** (Display, Clock, Pins и т.д.).
+- **IR**, **Files** (LittleFS/WebUI/Connect/Mass Storage), **Others** (QRCodes; остальное скрыто как неподдерживаемое на C3),
+  **Config** (Display & UI, Custom, System Config, Power, About).
+- **Почищено в меню (128×64, моно):** из `Config → Display & UI` убраны `Brightness`, `Orientation`
+  (поворот жёстко = 2), `UI Color`, `UI Theme`, `Menu Layout` (сетка на 128×64 нечитаема — всегда список),
+  остался только `Screen Off`; в `Config → System Config → Advanced → Set Device pins` остались
+  `I2C Finder` и `UART Pins` (убраны `SDCard Pins`, `BadUSB Pins`, `Buzzer Pin`, `Mic Pins`); `BadUSB/BLE` и `Toggle BLE API`
+  скрыты в LITE; из `Others` убран `Megalodon`. **Brucegotchi оставлен** (`WiFi → Brucegotchi`).
+  В `env_light.lib_deps` (`platformio.ini`) убраны неиспользуемые PN532, MFRC522v2, ESP-ChameleonUltra, RF24,
+  SmartRC-CC1101, TinyGPSPlus, FFT и Adafruit BusIO (FFT-инклюд в `mic.h` под `#if defined(HAS_MICROPHONE)`).
 - **Убрано полностью** (код исключён из сборки через `build_src_filter`, ссылки вычищены из core):
   NFC/RFID (PN532/ST25R3916/MFRC522), CC1101/RF (SubGHz), NRF24, FM (Si4713), GPS, LoRa, Ethernet/W5500,
-  Scripts (JS), Clock-меню, Connect-меню, WireTools. В пинах и `Config` остались только I2C/SPI(SD)/UART/BadUSB/Buzzer/Mic.
+  Scripts (JS), Clock-меню, Connect-меню, WireTools, игра Megalodon (`tururururu.cpp`).
   Удалены пункты `Subghz Tx` и `Wigle/WDG Upload` в Files, RF/RFID-команды в Serial CLI, RF-шорткаты.
   Исправлен `storage free littlefs`: раньше печатал мусор (1070298280 для всех строк) из-за
   `%llu` + передачи `va_list` в `printf` в `USBSerial::vprintf`; теперь показывает реальные байты
@@ -252,6 +259,11 @@ C:\Users\IVAN\.platformio\penv\Scripts\pio.exe run -e ESP32-C3-SuperMini-OLED -t
   `TV-B-Gone.cpp`, `custom_ir.cpp`, `ir_jammer.cpp`, `pwnagotchi*`, `netcut.cpp`, `wifi_recover.cpp` (thermal guard).
 - 29.12: `config.{h,cpp}` (`bootAnim`, `customBootText`, `anonAttacks`, `configVersion=2`), `powerSave.cpp`/`settings.cpp`/`ConfigMenu.*`
   (автосон 120 с по умолчанию, ползунок `Screen Off`, меню `Custom`), `serial_commands/settings_commands.cpp`.
+- 29.12 (сборка 5): чистка меню под 128×64 — `ConfigMenu.cpp` (`Display & UI`: только `Screen Off`; `Pins Setup`: только
+  `I2C Finder` и `UART Pins`), `OthersMenu.cpp` (без `Megalodon`), `interface.cpp` (поворот = 2 и список главного меню
+  форсируются), `build_src_filter` без `tururururu.cpp`/`timer.cpp`, `platformio.ini` `env_light.lib_deps` без
+  PN532/MFRC522v2/ChameleonUltra/RF24/SmartRC-CC1101/TinyGPSPlus/FFT/Adafruit BusIO, `mic.h` (`<fft.h>` под `HAS_MICROPHONE`).
+  Brucegotchi не тронут. Батарейный делитель/ADC не добавлялись (плата остаётся rev 1.0).
 
 ### Про окружение PlatformIO
 
@@ -271,7 +283,7 @@ Temporary-каталоги компилятора на C: — на момент 
   Android (type 3 dev 2, 325), Windows Swift Pair (type 4 dev 6, 326), Samsung (type 5 dev 3, 326), BLE Beacon (type 6 dev 5, 327) — все со штатным стопом
   и возвратом в главное меню без падений. Проверено также: компиляция,
   размеры, таблица разделов, корректность образа (esptool image_info: ESP32-C3, 4MB, DIO, 80m), соответствие конфига OLED инструкции `lib/DisplayDrivers/README.md`.
-- Если экран перевёрнут — в Bruce: `Config → Display → Rotation` (или `bruceConfigPins.rotation` в `interface.cpp`).
+- Если экран перевёрнут — поворот жёстко задан в `interface.cpp` (`bruceConfigPins.rotation = 2`), пункт Orientation из меню убран.
 - Из-за `LITE_VERSION=1` часть тяжёлых функций урезана (IR-протоколы, без JS-интерпретатора, без аудио-библиотек) — это осознанный выбор ради 4 МБ флеша без PSRAM.
 - Запасной готовый вариант (чужая сборка «Bruce 1.17 Pocket Port», beta):
   `D:\bruce_c3\Bruce-ESP32-C3\BrucOled-beta.bin` (~1.9 МБ), прошивается так же по `0x0`;

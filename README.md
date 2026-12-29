@@ -9,7 +9,7 @@
 | Папка | Что там |
 |---|---|
 | `firmware/` | Оверлей прошивки: изменённые и новые файлы поверх upstream Bruce `2b6ba4d` (1.17). См. `firmware/OVERLAY_README.md`. |
-| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 514 304 Б, сборка 4) — прошит и проверен на ESP32-C3 SuperMini. |
+| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 491 664 Б, сборка 5) — прошит и проверен на ESP32-C3 SuperMini. |
 | `hardware/` | KiCad-проект платы-носителя «Ellen Edition», герберы, BOM, DRC, рендеры, скрипты генерации. |
 | `case/` | Параметрический корпус Flipper 46×90×15 мм (Python → чертежи PDF/PNG). |
 | `tools/make_ellen_boot.py`, `ellen_boot/` | Генератор встроенной GIF-заставки Эллен 128×64 (12 кадров). |
@@ -19,8 +19,9 @@
 
 - **Экран:** SSD1306 128×64 по I2C (SDA = GPIO8, SCL = GPIO9), статусбар, заголовок 6×16, список 6×8, инверсия выбранной строки, футер.
 - **Кнопки:** PREV/UP = GPIO1, NEXT/DOWN = GPIO0, SEL/OK = GPIO6 (все на GND, внутренние подтяжки). Esc = PREV+NEXT или удержание SEL ~600 мс. **GPIO19 не используется.**
-- **Заставка Эллен:** встроенный моно GIF 128×64 (12 кадров, 110 мс/кадр, ~1.3 с), любая кнопка — пропуск. Config → Boot: Ellen / Custom (`/boot.gif` или `/boot.jpg` с SD, иначе Ellen) / Off.
+- **Заставка Эллен:** встроенный моно GIF 128×64 (12 кадров, 110 мс/кадр, ~1.3 с), любая кнопка — пропуск. Config → Custom → Boot Anim: Ellen / Custom file (`/boot.gif` или `/boot.jpg` в LittleFS) / Off.
 - **Главное меню:** WiFi, BLE, IR, Files, Others, Config.
+- **Чистка меню (сборка 5):** в `Config → Display & UI` только `Screen Off` (убраны Brightness, Orientation, UI Color, UI Theme, Menu Layout — сетка на 128×64 нечитаема, всегда список); в `Pins Setup` только `I2C Finder` и `UART Pins`; из `Others` убран Megalodon; `BadUSB/BLE` скрыт в LITE; **Brucegotchi оставлен**. Из `lib_deps` убраны неиспользуемые PN532, MFRC522v2, ChameleonUltra, RF24, SmartRC-CC1101, TinyGPSPlus, FFT, Adafruit BusIO. Контроль батареи в прошивку не добавлялся (плата rev 1.0 без делителя).
 - **WiFi (LITE-сборка, EU):** регион EU (каналы 1–13, TX ≤ 13 дБм), deauth/beacon/evil portal/netcut/sniffer/recover и др. Встроенный `deauthThermalGuard()`: при ≥65 °C — пауза 200 мс, при ≥78 °C — до 25×100 мс с выходом по Esc (подключён во все атаки/сканеры).
 - **BLE:** Jammer, Spam (Scan & Target / Mass Spam, 7 типов + `Random / All`, ручной выбор профиля или авто по платформе), Sniffer.
 - **IR:** передатчик GPIO10 (через ключ Q1 на IR-светодиод), приёмник TSOP38238 на GPIO4; TV-B-Gone, Custom IR, Jammer.
@@ -55,7 +56,7 @@ Windows, PowerShell (порт COM11 заменить на свой):
 
 Или в Arduino IDE / Flash Download Tool: адрес `0x0`, режим DIO, 80 МГц, 4 МБ. После прошивки ESP перезагружается, через ~3 с появляется главное меню (перед ним — заставка Эллен).
 
-SHA256 образа: `19EC6295FA3CD4B8136924F74DA6864EEBBAAA78BAA3AEF5A3D80CB7B93618B8`.
+SHA256 образа: `2E7AD4AB043571C273F1DBD52EC38C0D43AB738F03D4B9B89A35C7E917D611A4`.
 
 ## Сборка прошивки из исходников
 
