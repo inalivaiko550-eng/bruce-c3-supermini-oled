@@ -79,8 +79,17 @@ pio run -e ESP32-C3-SuperMini-OLED
 
 - 41 × 85 мм, 2 слоя, 1.6 мм, R2.5; лицо — гнёзда OLED / ESP32-C3 SuperMini / TP4056 и 3 кнопки, тыл — boost MT3608 (5 В из 3.0–4.2 В LiPo), ключ IR-светодиода, TSOP38238, выключатель MSK12C02, тест-пады.
 - На тыльной шелкографии под аккумулятором — пиксельная Эллен 128×64 (кадр 0 заставки, 32 × 16 мм, зеркально по X, читается с тыла).
-- KiCad 10: `hardware/BruceC3_Ellen.kicad_pcb` (+ `.kicad_pro`), герберы в `hardware/gerbers/`, BOM `hardware/bom.csv`, отчёт DRC `hardware/drc_report.json` (0 ошибок, 0 неподключённых, 20 косметических предупреждений по шелкографии).
+- KiCad 10: `hardware/BruceC3_Ellen.kicad_pcb` (+ `.kicad_pro`), герберы в `hardware/gerbers/`, BOM `hardware/bom.csv` и человекочитаемый `hardware/BOM.md` (23 позиции + список закупки), отчёт DRC `hardware/drc_report.json` (0 ошибок, 0 неподключённых, 20 косметических предупреждений по шелкографии).
 - Подробная сборка, питание и распиновка — `hardware/README.md`.
+
+### Релиз v1.0.0
+
+В [Releases](https://github.com/inalivaiko550-eng/bruce-c3-supermini-oled/releases/tag/v1.0.0) лежат:
+- `Bruce-ESP32-C3-SuperMini-OLED.bin` — прошивка;
+- `BruceC3_Ellen.kicad_pcb` и `BruceC3_Ellen.kicad_pro` — проект платы KiCad 10;
+- `BruceC3_Ellen_v1.0_gerbers.zip` — герберы + drill для заказа платы;
+- `BOM.md` / `BOM.csv` — перечень компонентов;
+- `BruceC3_Ellen_v1.0_hardware.zip` — всё железо, корпус, заставка и скрипты одним архивом.
 
 ### Корпус (`case/`)
 

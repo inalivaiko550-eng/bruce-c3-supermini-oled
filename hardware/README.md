@@ -17,6 +17,7 @@
 - `gerbers/` — герберы (F.Cu, B.Cu, маски, шелкография, Edge.Cuts) + `BruceC3_Ellen.drl` (Excellon, мм). Готово к заказу на JLCPCB/PCBWay.
 - `preview/pcb_top.png`, `preview/pcb_bottom.png` — 3D-рендеры; `preview/*.pdf`, `preview/*.svg` — 2D-слои.
 - `bom.csv` — перечень элементов с координатами и стороной установки (23 позиции).
+- `BOM.md` — тот же перечень по-русски: номиналы, корпуса, назначение, список закупки и проверка номиналов.
 - `drc_report.json` — отчёт DRC от `kicad-cli`.
 - `make_footprints.py` → `footprints/BruceC3.pretty/` — кастомные посадочные места (гнёзда OLED, ESP32-C3 SuperMini, TP4056, кнопки, площадки батареи).
 - `autoroute.py`, `build_pcb.py` — генератор платы: `"C:\Program Files\KiCad\10.0\bin\python.exe" build_pcb.py` (нужны KiCad 10 с pcbnew, Pillow, numpy; путь к GIF Эллен — в `build_pcb.py`).
