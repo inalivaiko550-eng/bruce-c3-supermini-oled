@@ -1,0 +1,10 @@
+# build artefacts / caches
+.pio/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.kicad_prl
+*-backups/
+fp-info-cache
+_*.json

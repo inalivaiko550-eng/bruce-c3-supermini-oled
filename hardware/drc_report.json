@@ -1,0 +1,506 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-29T20:00:35",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "PTH inside courtyard",
+            "key": "pth_inside_courtyard"
+        },
+        {
+            "description": "NPTH inside courtyard",
+            "key": "npth_inside_courtyard"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "BruceC3_Ellen.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. 0 [BTN_NEXT] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 64.36
+                    },
+                    "uuid": "52db4018-c8e2-4cdf-974b-eca6ed9d1ecd"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. 1 [BTN_PREV] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 66.9
+                    },
+                    "uuid": "ca191f09-82a0-4305-88d5-ec2ae42349c1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. 2 [<no net>] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 69.44
+                    },
+                    "uuid": "8d1025b5-31f8-424f-9efa-d294314c89e4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. 3 [<no net>] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 71.98
+                    },
+                    "uuid": "2e64b5df-2e8f-4615-8b44-aac19cb6edcb"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. 4 [IR_RX] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 74.52
+                    },
+                    "uuid": "0b6ecc17-9f8c-4ed4-ab42-2df02606f9c9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. 3V3 [3V3] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 77.06
+                    },
+                    "uuid": "d268ecd6-599e-4a0b-96f2-9f92a404d011"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. 5V [+5V] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 82.14
+                    },
+                    "uuid": "bf1d9f75-5a11-4d94-805c-f0e9023290cf"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.5,
+                        "y": 84.5
+                    },
+                    "uuid": "2d5a9039-d5dc-4daf-9143-c71f9e4460a6"
+                },
+                {
+                    "description": "PTH конт. пл. GND [GND] у J2",
+                    "pos": {
+                        "x": 3.35,
+                        "y": 79.6
+                    },
+                    "uuid": "cbd60209-5faa-499b-a3f6-6c1eff065407"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 5 [<no net>] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 82.14
+                    },
+                    "uuid": "c4b33066-ca02-460b-82c1-6d332afcb38e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 6 [BTN_SEL] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 79.6
+                    },
+                    "uuid": "95365556-6407-4296-9d06-5727ddc6445b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 7 [<no net>] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 77.06
+                    },
+                    "uuid": "8a221dd2-2722-4c4d-b9a4-bc2dffaa3359"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 8 [OLED_SDA] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 74.52
+                    },
+                    "uuid": "72e1dde1-089c-45c7-b164-b0d875d621de"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 9 [OLED_SCL] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 71.98
+                    },
+                    "uuid": "f5788b48-f01a-476a-942e-7b9d0f4a89a2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 10 [IR_TX] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 69.44
+                    },
+                    "uuid": "07b9ddc1-b37f-4421-8b7c-231f99fdac85"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 20 [<no net>] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 66.9
+                    },
+                    "uuid": "68b290d8-d03a-4eeb-a2ad-c3796fbdf43c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J2 на F.Silkscreen",
+                    "pos": {
+                        "x": 20.5,
+                        "y": 62.0
+                    },
+                    "uuid": "db0f5154-3f4b-447d-9db9-4e69bc683e52"
+                },
+                {
+                    "description": "PTH конт. пл. 21 [<no net>] у J2",
+                    "pos": {
+                        "x": 19.65,
+                        "y": 64.36
+                    },
+                    "uuid": "a2111d8d-9082-4950-8523-5b6529ce64e1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J1 на F.Silkscreen",
+                    "pos": {
+                        "x": 12.2,
+                        "y": 3.05
+                    },
+                    "uuid": "32869a2d-c81d-4d3a-938f-cae2ef141553"
+                },
+                {
+                    "description": "PTH конт. пл. GND [GND] у J1",
+                    "pos": {
+                        "x": 12.69,
+                        "y": 3.95
+                    },
+                    "uuid": "8def8760-431e-4040-a056-d9b5ef34b769"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J1 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.75,
+                        "y": 2.5
+                    },
+                    "uuid": "fd986870-d4e1-4e7f-b235-24a982b04b32"
+                },
+                {
+                    "description": "PTH конт. пл. 1 [IR_RX] у U2",
+                    "pos": {
+                        "x": 27.5,
+                        "y": 3.4
+                    },
+                    "uuid": "80300960-9eb2-4bae-98f9-ac2a3e6e3dd8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J1 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.75,
+                        "y": 2.5
+                    },
+                    "uuid": "fd986870-d4e1-4e7f-b235-24a982b04b32"
+                },
+                {
+                    "description": "PTH конт. пл. 2 [GND] у U2",
+                    "pos": {
+                        "x": 24.96,
+                        "y": 3.4
+                    },
+                    "uuid": "5a9b4836-686f-43dc-bb6d-f7c46d785328"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Сегмент от J1 на F.Silkscreen",
+                    "pos": {
+                        "x": 2.75,
+                        "y": 2.5
+                    },
+                    "uuid": "fd986870-d4e1-4e7f-b235-24a982b04b32"
+                },
+                {
+                    "description": "PTH конт. пл. 3 [3V3] у U2",
+                    "pos": {
+                        "x": 22.42,
+                        "y": 3.4
+                    },
+                    "uuid": "9317c716-5de4-4d3b-85c6-91fa6c90a43e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}

@@ -1,0 +1,105 @@
+# Bruce C3 «Ellen Edition» — ESP32-C3 SuperMini + SSD1306 128×64
+
+Первая версия (v1.0) кастомной сборки [Bruce Firmware](https://github.com/BruceDevices/firmware) под **ESP32-C3 SuperMini** с монохромным OLED **SSD1306 128×64**, тремя кнопками, IR-трактом, кастомным корпусом в стиле Flipper и собственной платой-носителем с рисунком Эллен на тыльной шелкографии.
+
+> ⚠️ Только для собственных устройств и обучения. Wi-Fi-атаки (deauth, Evil Portal и т.п.) в ряде стран ограничены законом — применяйте только к своей технике и в тестовых лабораториях.
+
+## Что внутри
+
+| Папка | Что там |
+|---|---|
+| `firmware/` | Оверлей прошивки: изменённые и новые файлы поверх upstream Bruce `2b6ba4d` (1.17). См. `firmware/OVERLAY_README.md`. |
+| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 514 304 Б, сборка 4) — прошит и проверен на ESP32-C3 SuperMini. |
+| `hardware/` | KiCad-проект платы-носителя «Ellen Edition», герберы, BOM, DRC, рендеры, скрипты генерации. |
+| `case/` | Параметрический корпус Flipper 46×90×15 мм (Python → чертежи PDF/PNG). |
+| `tools/make_ellen_boot.py`, `ellen_boot/` | Генератор встроенной GIF-заставки Эллен 128×64 (12 кадров). |
+| `docs/` | Рендеры платы и корпуса. |
+
+## Возможности прошивки
+
+- **Экран:** SSD1306 128×64 по I2C (SDA = GPIO8, SCL = GPIO9), статусбар, заголовок 6×16, список 6×8, инверсия выбранной строки, футер.
+- **Кнопки:** PREV/UP = GPIO1, NEXT/DOWN = GPIO0, SEL/OK = GPIO6 (все на GND, внутренние подтяжки). Esc = PREV+NEXT или удержание SEL ~600 мс. **GPIO19 не используется.**
+- **Заставка Эллен:** встроенный моно GIF 128×64 (12 кадров, 110 мс/кадр, ~1.3 с), любая кнопка — пропуск. Config → Boot: Ellen / Custom (`/boot.gif` или `/boot.jpg` с SD, иначе Ellen) / Off.
+- **Главное меню:** WiFi, BLE, IR, Files, Others, Config.
+- **WiFi (LITE-сборка, EU):** регион EU (каналы 1–13, TX ≤ 13 дБм), deauth/beacon/evil portal/netcut/sniffer/recover и др. Встроенный `deauthThermalGuard()`: при ≥65 °C — пауза 200 мс, при ≥78 °C — до 25×100 мс с выходом по Esc (подключён во все атаки/сканеры).
+- **BLE:** Jammer, Spam (Scan & Target / Mass Spam, 7 типов + `Random / All`, ручной выбор профиля или авто по платформе), Sniffer.
+- **IR:** передатчик GPIO10 (через ключ Q1 на IR-светодиод), приёмник TSOP38238 на GPIO4; TV-B-Gone, Custom IR, Jammer.
+- **Анонимность:** `anonAttacks` (по умолчанию вкл.) — случайные MAC/hostname/SSID в Wi-Fi атаках/Evil Portal, BLE Jammer/Spam/Sniffer. CLI: `settings anonAttacks 0|1`.
+- **Автосон:** по умолчанию 120 с (0…600, шаг 10), диммер за 5 с; в Config → «Screen Off». Миграция старого `/bruce.conf` (`dimmerSet == 60` → 120 с).
+- **Файлы:** SD-слота на этой плате нет → LittleFS 256 КБ (Files работает с внутренней памятью; SD-шина опционально GPIO4/3/5/7, но не распаяна).
+- **Прочее:** UART RX/TX = GPIO20/21 (свободные пины выведены на гнёзда), NRF24/CC1101/SD не паяются.
+
+## Распиновка ESP32-C3 SuperMini
+
+| Функция | GPIO |
+|---|---|
+| PREV / UP | 1 |
+| NEXT / DOWN | 0 |
+| SEL / OK | 6 |
+| OLED SDA / SCL | 8 / 9 |
+| IR TX / IR RX | 10 / 4 |
+| UART RX / TX | 20 / 21 |
+| Свободные / тест-пады | 2, 3, 5, 7, 20, 21 |
+| Питание | 5V (от boost 5 В), 3V3, GND |
+| **Не использовать** | **19** |
+
+## Прошивка готового образа
+
+Windows, PowerShell (порт COM11 заменить на свой):
+
+```powershell
+& "$env:USERPROFILE\.platformio\penv\Scripts\esptool.exe" --chip esp32c3 --port COM11 --baud 115200 `
+  write_flash -z --flash_mode dio --flash_freq 80m --flash_size 4MB `
+  0x0 firmware\Bruce-ESP32-C3-SuperMini-OLED.bin
+```
+
+Или в Arduino IDE / Flash Download Tool: адрес `0x0`, режим DIO, 80 МГц, 4 МБ. После прошивки ESP перезагружается, через ~3 с появляется главное меню (перед ним — заставка Эллен).
+
+SHA256 образа: `19EC6295FA3CD4B8136924F74DA6864EEBBAAA78BAA3AEF5A3D80CB7B93618B8`.
+
+## Сборка прошивки из исходников
+
+Нужны: git, Python 3, PlatformIO (`pio`), подтянутые сабмодули upstream.
+
+```bash
+git clone --recursive https://github.com/BruceDevices/firmware.git bruce-fw
+cd bruce-fw
+git checkout 2b6ba4d
+# скопировать содержимое firmware/ из этого репозитория поверх (кроме OVERLAY_README.md и .bin)
+cp -r ../bruce-c3-supermini-oled/firmware/* .
+pio run -e ESP32-C3-SuperMini-OLED
+# результат: .pio/build/ESP32-C3-SuperMini-OLED/firmware.bin (он же Bruce-ESP32-C3-SuperMini-OLED.bin)
+```
+
+На Windows удобнее `xcopy /E /Y firmware\* bruce-fw\` (предварительно удалив из `firmware\` файлы `OVERLAY_README.md` и `.bin`, чтобы не мусорить). Подробности по оверлею — в `firmware/OVERLAY_README.md`.
+
+## Аппаратная часть
+
+### Плата-носитель «Ellen Edition» (`hardware/`)
+
+- 41 × 85 мм, 2 слоя, 1.6 мм, R2.5; лицо — гнёзда OLED / ESP32-C3 SuperMini / TP4056 и 3 кнопки, тыл — boost MT3608 (5 В из 3.0–4.2 В LiPo), ключ IR-светодиода, TSOP38238, выключатель MSK12C02, тест-пады.
+- На тыльной шелкографии под аккумулятором — пиксельная Эллен 128×64 (кадр 0 заставки, 32 × 16 мм, зеркально по X, читается с тыла).
+- KiCad 10: `hardware/BruceC3_Ellen.kicad_pcb` (+ `.kicad_pro`), герберы в `hardware/gerbers/`, BOM `hardware/bom.csv`, отчёт DRC `hardware/drc_report.json` (0 ошибок, 0 неподключённых, 20 косметических предупреждений по шелкографии).
+- Подробная сборка, питание и распиновка — `hardware/README.md`.
+
+### Корпус (`case/`)
+
+- Flipper-корпус 46 × 90 × 15 мм: стенки 2.5 / 1.5 / 1.5 мм, полость 41 × 85 × 12 мм, внутренние углы R3.5; аккумулятор LiPo 40 × 20 × 6 мм (~500 мА·ч) спереди, TP4056 Type-C с защитой 17 × 26 мм.
+- Чертёж: `case/Bruce_C3_case_sheet2.png` / `.pdf`, генерация: `python case/make_case.py`.
+- **Пока не вырезаны:** окно под IR-светодиод D1 в задней крышке (~Ø3.2 мм, X ≈ 4.0, Y ≈ 7.7 в координатах корпуса), окно под TSOP38238 в верхней стенке (~Ø5 мм, X ≈ 25.0), доступ к ползунку SW4 на тыле (под модулем TP4056).
+
+## Ограничения и нюансы
+
+- **Атаки и зарядку одновременно не включать** — boost и TP4056 греются, батарея разряжается быстрее.
+- BLE-реклама широковещательная: `Scan & Target` выбирает цель/профиль, но пакет слышат все устройства платформы в радиусе действия.
+- Evil Portal Auto работает только в 2.4 ГГц; открытый клон сети не автоподключается; WPA3/PMF игнорируют deauth; словарь топ-1000 проверяется ~7 паролей/с (~145 с).
+- Wi-Fi регион жёстко EU (1–13 каналы, 13 дБм) через linker-wrap `__wrap_esp_wifi_set_mode`/`__wrap_esp_wifi_start`.
+- На ESP32-C3 нет SD-слота в этой сборке — доступен LittleFS 256 КБ; `/boot.gif` с SD не проверялся (нет слота).
+- GPIO19 занят USB и в этой плате не используется.
+- Рисунок Эллен — фанатская дань уважения; исходный GIF сгенерирован `tools/make_ellen_boot.py` и встроен в прошивку (`src/core/ellen_boot_gif.h`).
+
+## Лицензия и благодарности
+
+- Прошивка — производная от [Bruce Firmware](https://github.com/BruceDevices/firmware) (BruceDevices), лицензия **AGPLv3**; см. `LICENSE` и `THIRD_PARTY.md`.
+- Используются библиотеки upstream (TFT_eSPI, AnimatedGIF, IRremoteESP8266, SmartRC-CC1101, ESP32-Chameleon и др.) — их лицензии сохраняются.
+- Плата, корпус, заставка и оверлей — оригинальная работа для этого репозитория, также под AGPLv3.

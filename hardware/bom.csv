@@ -1,0 +1,24 @@
+Ref;Value;Footprint;Side;PosX_mm;PosY_mm;Rot_deg
+C1;10uF VIN;C_0805_2012Metric;bottom;32.0;72.0;0.0
+C2;22uF 5V;C_0805_2012Metric;bottom;15.0;76.0;0.0
+C6;100n TSOP;C_0603_1608Metric;bottom;25.0;8.0;0.0
+D1;IR LED 940nm 3mm;LED_D3.0mm;bottom;6.87;5.2;0.0
+D2;SS34;D_SOD-123F;bottom;22.85;74.4;90.0
+J1;OLED 0.96 SSD1306 I2C;OLED_SSD1306_0.96_Socket;top;16.5;16.25;0.0
+J2;ESP32-C3 SuperMini;ESP32-C3_SuperMini_Socket;top;11.5;73.25;0.0
+J3;TP4056 Type-C + protection;TP4056_TypeC_Protection;top;31.0;71.5;0.0
+J4;LiPo battery wire pads;Battery_Wire_Pads;top;6.0;54.8;0.0
+L1;4.7uH;L_Sunlord_SWPA3015S;bottom;27.0;72.0;0.0
+Q1;MMBT2222A;SOT-23;bottom;4.0;11.5;180.0
+R1;73.2k FB;R_0603_1608Metric;bottom;34.0;80.5;0.0
+R2;10k FB;R_0603_1608Metric;bottom;37.5;80.5;0.0
+R3;1k base;R_0603_1608Metric;bottom;8.0;10.0;0.0
+R4;33R IR LED;R_0805_2012Metric;bottom;12.4;6.4;0.0
+R5;10k pulldown;R_0603_1608Metric;bottom;11.2;11.5;0.0
+R6;10k pullup;R_0603_1608Metric;bottom;25.0;11.0;0.0
+SW1;PREV;SW_PUSH_6mm_H5mm_C3;top;34.25;10.25;90.0
+SW2;SEL;SW_PUSH_6mm_H5mm_C3;top;34.25;19.5;90.0
+SW3;NEXT;SW_PUSH_6mm_H5mm_C3;top;34.25;28.75;90.0
+SW4;PWR switch;SW_SPDT_Shouhan_MSK12C02;bottom;31.0;66.5;0.0
+U1;MT3608;SOT-23-6;bottom;27.0;75.5;0.0
+U2;TSOP38238;Vishay_MINICAST-3Pin;bottom;27.5;3.4;180.0
