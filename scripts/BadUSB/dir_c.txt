@@ -1,0 +1,5 @@
+DELAY 500
+GUI r
+DELAY 900
+ALTSTRING cmd /k color 2 & dir /c
+ENTER

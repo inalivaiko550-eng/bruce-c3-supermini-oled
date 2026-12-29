@@ -1,0 +1,5 @@
+DELAY 500
+GUI r
+DELAY 900
+ALTSTRING cmd /c for /l %i in (1,1,12) do start notepad
+ENTER

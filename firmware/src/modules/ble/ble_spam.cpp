@@ -2915,23 +2915,22 @@ static bool bleSpamHandleCustomNameDevice(
 // popup profile matching that platform; the target name is shown while running.
 // The Mass Spam path keeps the manual attack/preset picker.
 
-enum BleSpamTargetProfile : uint8_t {
-    BLE_SPAM_TARGET_UNKNOWN = 0,
-    BLE_SPAM_TARGET_APPLE,
-    BLE_SPAM_TARGET_ANDROID,
-    BLE_SPAM_TARGET_SAMSUNG,
-    BLE_SPAM_TARGET_WINDOWS
-};
-
-struct BleSpamScanDevice {
-    String name;
-    String address;
-    int rssi = -127;
-    uint8_t profile = BLE_SPAM_TARGET_UNKNOWN;
-};
-
 static std::vector<BleSpamScanDevice> bleSpamScanDevices;
+static std::vector<BleSpamScanDevice> bleSpamBondedDevices;
 static char bleSpamScanLabelBuf[48];
+
+const std::vector<BleSpamScanDevice> &bleSpamGetScanDevices() { return bleSpamScanDevices; }
+const std::vector<BleSpamScanDevice> &bleSpamGetBondedPeers() { return bleSpamBondedDevices; }
+
+const char *bleSpamTargetProfileName(uint8_t profile) {
+    switch (profile) {
+        case BLE_SPAM_TARGET_APPLE: return "Apple";
+        case BLE_SPAM_TARGET_ANDROID: return "Andr";
+        case BLE_SPAM_TARGET_SAMSUNG: return "Sams";
+        case BLE_SPAM_TARGET_WINDOWS: return "Win";
+        default: return "?";
+    }
+}
 
 static bool bleSpamNameHas(const String &lower, const char *needle) { return lower.indexOf(needle) >= 0; }
 
@@ -3003,9 +3002,9 @@ static void bleSpamScanDeinit() {
     NimBLEDevice::deinit(true);
 }
 
-static void bleSpamScanDraw(int dots) {
+static void bleSpamScanDraw(int dots, const char *title) {
 #ifdef MONOCHROME_DISPLAY
-    bleSpamMonoHeader("Scan & Target", "", true);
+    bleSpamMonoHeader(title, "", true);
     bleSpamMonoFooter("ESC=Cancel");
     tft.setTextSize(FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
@@ -3014,7 +3013,7 @@ static void bleSpamScanDraw(int dots) {
     tft.drawString(line, 4, 34, 1);
     tft.drawString("Nearby devices...", 4, 45, 1);
 #else
-    drawMainBorderWithTitle(bleSpamMakeTitle("Scan & Target"));
+    drawMainBorderWithTitle(bleSpamMakeTitle(title));
     tft.setTextSize(FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     String line = "Scanning BLE";
@@ -3025,7 +3024,8 @@ static void bleSpamScanDraw(int dots) {
 #endif
 }
 
-static bool bleSpamScanRun() {
+bool bleSpamScanRun(const char *title) {
+    if (title == nullptr || title[0] == '\0') title = "Scan & Target";
     bleSpamScanDevices.clear();
     if (!radioHasMemForBle()) {
         displayError("Low RAM: free WiFi/SD first", true);
@@ -3036,6 +3036,22 @@ static bool bleSpamScanRun() {
         return false;
     }
     vTaskDelay(20 / portTICK_PERIOD_MS); // let the NimBLE host sync before scanning
+    // Remember which computers are bonded to Bruce's BLE keyboard (NVS bonds).
+    bleSpamBondedDevices.clear();
+#if defined(CONFIG_BT_NIMBLE_ROLE_PERIPHERAL) && defined(CONFIG_BT_NIMBLE_NVS_PERSIST)
+    int bondCount = NimBLEDevice::getNumBonds();
+    for (int i = 0; i < bondCount; i++) {
+        NimBLEAddress addr = NimBLEDevice::getBondedAddress(i);
+        if (addr == NimBLEAddress()) continue;
+        BleSpamScanDevice bonded;
+        bonded.name = "Paired PC";
+        bonded.address = String(addr.toString().c_str());
+        bonded.rssi = 0;
+        bonded.profile = BLE_SPAM_TARGET_WINDOWS;
+        bleSpamBondedDevices.push_back(bonded);
+    }
+#endif
+    Serial.printf("[BLESPAM] bonded peers: %u\n", (unsigned)bleSpamBondedDevices.size());
 #ifdef CONFIG_BT_NIMBLE_ENABLED
     if (bruceConfig.anonAttacks) {
         uint8_t rnd[6];
@@ -3058,7 +3074,7 @@ static bool bleSpamScanRun() {
     scan->setWindow(67);
     scan->setDuplicateFilter(false);
 
-    bleSpamScanDraw(0);
+    bleSpamScanDraw(0, title);
     const uint32_t scanMs = 5000;
     if (!scan->start(scanMs, false)) {
         bleSpamScanDeinit();
@@ -3079,7 +3095,7 @@ static bool bleSpamScanRun() {
         uint32_t now = millis();
         if (now - lastDraw >= 300) {
             dots = (dots + 1) % 4;
-            bleSpamScanDraw(dots);
+            bleSpamScanDraw(dots, title);
             lastDraw = now;
         }
         vTaskDelay(pdMS_TO_TICKS(10));

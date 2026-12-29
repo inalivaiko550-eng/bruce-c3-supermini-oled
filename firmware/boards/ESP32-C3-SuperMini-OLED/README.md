@@ -9,12 +9,12 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 | Параметр | Значение |
 |---|---|
 | Env PlatformIO | `ESP32-C3-SuperMini-OLED` (`boards/ESP32-C3-SuperMini-OLED/`) |
-| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 536 304 Б (0x26B370), прошивать по адресу **0x0** |
-| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 470 768 Б / 0x25B370) |
+| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 540 016 Б (0x26C1F0), прошивать по адресу **0x0** |
+| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 474 480 Б / 0x25C1F0) |
 | Флеш | 4 МБ, DIO, 80 МГц; разделы: nvs 24K, factory 3776K (0x10000..0x3C0000), spiffs/LittleFS 256K (0x3C0000..0x400000) |
-| RAM | 70 964 Б из 327 680 (21.7%), Flash 59.1% (2 285 914 Б из 3 866 624) |
-| SHA256 образа | `8A6A0ECFBBF0F3D3E3C18488CEE9DFC87868080133BBCC504CA1CED831BF64F5` |
-| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 6: 2 496 880 Б, SHA256 `7557FD2FE693F3AD0EEE0F504D2640780B866DA87E3BCB206B9471324DF15F66`) |
+| RAM | 71 012 Б из 327 680 (21.7%), Flash 59.2% (2 289 092 Б из 3 866 624) |
+| SHA256 образа | `E7B0A0ECB32AF117890D40A9A23780AE0D3D7C1C784DE5B4EAF0E35ECD8F830A` |
+| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 7: 2 536 304 Б, SHA256 `8A6A0ECFBBF0F3D3E3C18488CEE9DFC87868080133BBCC504CA1CED831BF64F5`) |
 | Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS, + `ENABLE_BADBLE=1` Bad BLE) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
 
 Стоковая `custom_4Mb.csv` (factory 2.44 МиБ) не вмещала прежние разросшиеся сборки,
@@ -52,7 +52,7 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 
 - **WiFi:** AP info, Wifi Atks (deauth/beacon/handshake-сниффер), **Evil WiFi** (Evil Portal + Evil Portal Auto), NetCut, Wireguard,
   Responder, Brucegotchi, **Sniffer**, **WiFi Pass Recovery**, Config.
-- **BLE:** **Bad BLE**, **BLE Keyboard**, `Disconnect` (когда ПК подключён), BLE Spam, **BLE Sniffer**, **BLE Jammer**.
+- **BLE:** **Bad BLE** (сначала выбор ПК: `Select PC`), **BLE Keyboard**, `Disconnect` (когда ПК подключён), BLE Spam, **BLE Sniffer**, **BLE Jammer**.
 - **IR**, **Files** (LittleFS/WebUI/Connect/Mass Storage), **Others** (QRCodes; остальное скрыто как неподдерживаемое на C3),
   **Config** (Display & UI, Custom, System Config, Power, About).
 - **Почищено в меню (128×64, моно):** из `Config → Display & UI` убраны `Brightness`, `Orientation`
@@ -158,6 +158,27 @@ GPIO11–17 заняты флеш-памятью, GPIO18/19 — USB, GPIO20/21 �
   `demo.txt` на русской раскладке: `GUI r` → `ALTSTRING cmd` → `ENTER` → `color 2 & dir /c` → `start notepad` — открылись cmd и Блокнот.
 - **Нюанс:** полный образ по `0x0` стирает NVS (ключи спаривания BLE). После перепрошивки удалите старое устройство в Windows
   (Параметры → Bluetooth) и спарьте заново.
+
+## Новое в сборке 8 (29.12.2026): выбор ПК в Bad BLE и пранк-скрипты
+
+- **Выбор компьютера.** При запуске `BLE → Bad BLE` прошивка сначала сканирует BLE (~5 с, ESC — отмена; `bleSpamScanRun()`
+  в `src/modules/ble/ble_spam.cpp` — общий классификатор платформ с BLE Spam `Scan & Target`) и открывает меню `Select PC`:
+  - `Paired PC xx:xx` — компьютеры, уже спаренные с BLE-клавиатурой Bruce (NVS-бонды NimBLE: `getNumBonds()`/`getBondedAddress()`,
+    до 3 штук). Windows-ПК сам по BLE не рекламируется, поэтому после первого спаривания свой компьютер виден здесь;
+  - найденные рядом Windows-ПК (Microsoft manufacturer data 0x0006 / Swift Pair, имена `Windows/Surface/Laptop/Desktop/ThinkPad`) — с RSSI;
+  - `All devices >` — все найденные BLE-устройства с меткой платформы (`Win/Apple/Andr/Sams/?`), `Any PC` — не привязываться к имени
+    (ждать любой подключившийся ПК, на экране `Waiting Victim`), `Rescan` — повторить скан.
+  Выбранный ПК показывается на экране ожидания подключения (`Wait <имя>`). BLE-реклама широковещательная, поэтому выбор ПК — это
+  подпись/ориентир, а не адресная доставка: подключиться может любой спаренный хост.
+- **Пранк-скрипты в `/BadUSB`** (вместо `demo/lock/reboot/shutdown`): `dir_c.txt` (`cmd /k color 2 & dir /c`), `matrix.txt`
+  (`cmd /k color 0a & tree /f`), `cmd_spam.txt` (10 окон cmd), `notepad_spam.txt` (12 Блокнотов), `rickroll.txt`,
+  `lock.txt`, `logoff.txt`, `reboot.txt`, `shutdown.txt`; все на `ALTSTRING` (не зависят от раскладки ПК). Примеры — в `scripts/BadUSB/`.
+- **Проверено на реальной плате (COM11 + Windows, сборка без `Paired PC`):** скан нашёл 9–10 BLE-устройств и определил Windows-ПК;
+  в меню `Select PC` выбран Windows-ПК → `LittleFS` → `dir_c.txt` → спаривание (bleak `pair()`) → `SEL` → на ПК открылось
+  `cmd.exe /k color 2 & dir /c` на русской раскладке. Список `Paired PC` (NVS-бонды) добавлен в финальной пересборке и прошит без повторного теста.
+- **Файлы:** `src/modules/ble/ble_spam.h` — `BleSpamScanDevice`/`BleSpamTargetProfile`/`bleSpamScanRun(title)` вынесены в заголовок,
+  добавлены `bleSpamGetScanDevices()` и `bleSpamGetBondedPeers()`; `src/modules/badusb_ble/ducky_typer.cpp` — `badbleSelectPc()`
+  и подпись `Wait <цель>` в `ducky_startKb`.
 
 ## Прошивка
 

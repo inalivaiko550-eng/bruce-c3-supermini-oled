@@ -9,6 +9,10 @@
 #include "modules/ble/ble_common.h"
 #include <NimBLEDevice.h>
 #include <map>
+#include <vector>
+#if defined(ENABLE_BADBLE)
+#include "modules/ble/ble_spam.h"
+#endif
 #if defined(USB_as_HID)
 #include "tusb.h"
 #endif
@@ -605,6 +609,118 @@ static void applyDuckyDefines(String &line, const std::map<String, String> &defi
 }
 
 // ============================================================================
+// BAD BLE - nearby PC chooser (scan BLE, detect Windows, pick target)
+// ============================================================================
+#if defined(ENABLE_BADBLE)
+static String badbleTargetLabel = "";
+static String badbleTargetAddress = "";
+static std::vector<BleSpamScanDevice> badblePcList;
+
+static String badbleShortLabel(const BleSpamScanDevice &d, size_t maxLen) {
+    String nm = d.name.length() ? d.name : d.address;
+    if (nm.length() > maxLen) nm = nm.substring(0, maxLen - 1) + "~";
+    return nm;
+}
+
+static void badbleSetTarget(const BleSpamScanDevice &d) {
+    badbleTargetAddress = d.address;
+    badbleTargetLabel = d.name.length() ? d.name : d.address;
+    Serial.printf(
+        "[BADBLE] target: %s | %s | rssi %d | profile %u (%s)\n", badbleTargetLabel.c_str(),
+        badbleTargetAddress.c_str(), d.rssi, (unsigned)d.profile, bleSpamTargetProfileName(d.profile)
+    );
+}
+
+// Scans nearby BLE advertisers, fingerprints them (same classifier as BLE Spam
+// Scan & Target) and lists computers: computers already paired with Bruce's BLE
+// keyboard first ("Paired PC", from NVS bonds), then nearby advertisers detected
+// as Windows PCs. "All devices" shows every advertiser with its platform tag,
+// "Any PC" waits for whichever paired host connects, "Rescan" repeats the scan.
+// Returns false when the user backs out (ESC / Back).
+static bool badbleSelectPc() {
+    badbleTargetLabel = "";
+    badbleTargetAddress = "";
+    badblePcList.clear();
+
+    bool scanned = bleSpamScanRun("Select PC");
+    while (true) {
+        const auto &all = bleSpamGetScanDevices();
+        const auto &bonds = bleSpamGetBondedPeers();
+        badblePcList.clear();
+        for (const auto &b : bonds) badblePcList.push_back(b);
+        int bondedCount = (int)bonds.size();
+        int winScanned = 0;
+        if (scanned) {
+            for (const auto &d : all) {
+                if (d.profile != BLE_SPAM_TARGET_WINDOWS) continue;
+                bool dup = false;
+                for (const auto &b : bonds) {
+                    if (b.address.equalsIgnoreCase(d.address)) {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (dup) continue;
+                badblePcList.push_back(d);
+                winScanned++;
+            }
+        }
+        Serial.printf(
+            "[BADBLE] scan: %u device(s), %u Windows PC(s) nearby, %u paired PC(s)\n", (unsigned)all.size(),
+            (unsigned)winScanned, (unsigned)bondedCount
+        );
+
+        int winCount = (int)badblePcList.size();
+        std::vector<Option> pcOptions;
+        pcOptions.reserve(winCount + 3);
+        for (int i = 0; i < winCount; i++) {
+            String label;
+            if (i < bondedCount) {
+                String addr = badblePcList[i].address;
+                label = "Paired PC " + (addr.length() > 5 ? addr.substring(addr.length() - 5) : addr);
+            } else {
+                label = badbleShortLabel(badblePcList[i], 11) + " " + String(badblePcList[i].rssi);
+            }
+            Serial.printf("[BADBLE] option %d: %s\n", i, label.c_str());
+            pcOptions.push_back({label, []() {}});
+        }
+        pcOptions.push_back({"All devices >", []() {}});
+        pcOptions.push_back({"Any PC", []() {}});
+        pcOptions.push_back({"Rescan", []() {}});
+
+        int pick = loopOptions(pcOptions, MENU_TYPE_SUBMENU, "Select PC");
+        if (pick < 0) return false; // ESC / back
+        if (pick < winCount) {
+            badbleSetTarget(badblePcList[pick]);
+            return true;
+        }
+        if (pick == winCount) { // All devices
+            int allCount = (int)all.size();
+            std::vector<Option> allOptions;
+            allOptions.reserve(allCount + 1);
+            for (int i = 0; i < allCount; i++) {
+                String label = badbleShortLabel(all[i], 9) + " " + String(all[i].rssi) + " " +
+                               bleSpamTargetProfileName(all[i].profile);
+                allOptions.push_back({label, []() {}});
+            }
+            allOptions.push_back({"Back", []() {}});
+            int pickAll = loopOptions(allOptions, MENU_TYPE_SUBMENU, "All devices");
+            if (pickAll >= 0 && pickAll < allCount) {
+                badbleSetTarget(all[pickAll]);
+                return true;
+            }
+            continue; // back to the PC list (no rescan)
+        }
+        if (pick == winCount + 1) { // Any PC
+            Serial.println("[BADBLE] target: any PC");
+            return true;
+        }
+        scanned = bleSpamScanRun("Select PC"); // Rescan
+    }
+}
+#endif
+
+// ============================================================================
 // START KEYBOARD - Creates fresh BLE instance with new stack
 // ============================================================================
 
@@ -754,6 +870,17 @@ void ducky_setup(HIDInterface *&hid, bool ble) {
     String bad_script = "";
     options = {};
 
+#if defined(ENABLE_BADBLE)
+    if (ble) {
+        // Pick the target computer first: scan nearby BLE advertisers, detect
+        // Windows PCs and show them in a list ("All devices", "Any PC", "Rescan").
+        if (!badbleSelectPc()) {
+            returnToMenu = true;
+            goto EXIT;
+        }
+    }
+#endif
+
     if (setupSdCard()) {
         options.push_back({"SD Card", [&]() { fs = &SD; }});
     }
@@ -802,7 +929,17 @@ void ducky_setup(HIDInterface *&hid, bool ble) {
                 printStatusBadUSBBLE("Preparing USB");
                 delay(2000);
             } else {
+#if defined(ENABLE_BADBLE)
+                if (badbleTargetLabel.length() > 0) {
+                    String shortTarget = badbleTargetLabel;
+                    if (shortTarget.length() > 11) shortTarget = shortTarget.substring(0, 10) + "~";
+                    printStatusBadUSBBLE("Wait " + shortTarget);
+                } else {
+                    printStatusBadUSBBLE("Waiting Victim");
+                }
+#else
                 printStatusBadUSBBLE("Waiting Victim");
+#endif
                 while (!hid->isConnected() && !check(EscPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
                 if (hid->isConnected()) {
                     BLEConnected = true;
