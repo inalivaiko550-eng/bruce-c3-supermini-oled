@@ -48,6 +48,7 @@ void sendAltString(HIDInterface *hid, const String &text);
 
 void printHeaderBadUSBBLE(const String &bad_script);
 void printStatusBadUSBBLE(const String &status);
+void printBadBLEPairHint(const String &name);
 void printTFTBadUSBBLE(const String &text, uint16_t color = TFT_WHITE, bool newline = false);
 
 void printDecimalTime(uint32_t milliseconds);

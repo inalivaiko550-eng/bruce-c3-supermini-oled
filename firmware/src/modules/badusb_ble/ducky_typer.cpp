@@ -930,13 +930,16 @@ void ducky_setup(HIDInterface *&hid, bool ble) {
                 delay(2000);
             } else {
 #if defined(ENABLE_BADBLE)
+                String bleName = bruceConfigPins.bleName;
+                if (bleName.isEmpty()) { bleName = "keyboard_99"; }
                 if (badbleTargetLabel.length() > 0) {
                     String shortTarget = badbleTargetLabel;
-                    if (shortTarget.length() > 11) shortTarget = shortTarget.substring(0, 10) + "~";
+                    if (shortTarget.length() > 14) shortTarget = shortTarget.substring(0, 13) + "~";
                     printStatusBadUSBBLE("Wait " + shortTarget);
                 } else {
                     printStatusBadUSBBLE("Waiting Victim");
                 }
+                printBadBLEPairHint(bleName);
 #else
                 printStatusBadUSBBLE("Waiting Victim");
 #endif
@@ -1484,7 +1487,41 @@ void printTextAtPosition(uint16_t xOffset, uint16_t yOffset, const String &text)
     tft.setCursor(currentTextCursorX, currentTextCursorY);
 }
 
-void printStatusBadUSBBLE(const String &text) { printTextAtPosition(8, 2, text); }
+// Status is centred across the full width on the two free rows under "Script:".
+// The old fixed x offset left only ~10 characters visible on the 128 px OLED
+// ("Waiting Victim" was cut to "Waiting Vi", "SEL to start" to "SEL to sta").
+void printStatusBadUSBBLE(const String &text) {
+    const int y0 = FP * 8 * 2 + 2 + STATUS_BAR_HEIGHT;
+    const int y1 = FP * 8 * 3 + 2 + STATUS_BAR_HEIGHT;
+    const size_t maxChars = 20;
+    tft.setTextSize(FP);
+    tft.fillRect(2, y0, tftWidth - 4, FP * 8 * 2, bruceConfig.bgColor);
+    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+    if (text.length() <= maxChars) {
+        tft.drawCentreString(text, tftWidth / 2, y0);
+        return;
+    }
+    int cut = text.lastIndexOf(' ', maxChars);
+    if (cut < 4) cut = maxChars;
+    String l1 = text.substring(0, cut);
+    String l2 = text.substring(text.charAt(cut) == ' ' ? cut + 1 : cut);
+    if (l2.length() > maxChars) l2 = l2.substring(0, maxChars - 1) + "~";
+    tft.drawCentreString(l1, tftWidth / 2, y0);
+    tft.drawCentreString(l2, tftWidth / 2, y1);
+}
+
+// Second line under the status while waiting for a BLE host: the BLE name the
+// user has to pick on the PC (shown in Windows "Add a device" and in the Swift
+// Pair popup).
+void printBadBLEPairHint(const String &name) {
+    const int y1 = FP * 8 * 3 + 2 + STATUS_BAR_HEIGHT;
+    String hint = "Pair: " + name;
+    if (hint.length() > 20) hint = hint.substring(0, 19) + "~";
+    tft.setTextSize(FP);
+    tft.fillRect(2, y1, tftWidth - 4, FP * 8, bruceConfig.bgColor);
+    tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
+    tft.drawCentreString(hint, tftWidth / 2, y1);
+}
 
 void printDecimalTime(uint32_t timeElapsed) { printTextAtPosition(10, 3, formatTimeDecimal(timeElapsed)); }
 

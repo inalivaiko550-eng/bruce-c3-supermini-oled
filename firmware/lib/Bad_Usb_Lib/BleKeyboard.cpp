@@ -184,22 +184,39 @@ void BleKeyboard::begin(const uint8_t *layout, uint16_t showAs) {
     advertising->setAppearance(appearance);
     if (_randUUID) {
         advertising->addServiceUUID(BLEUUID((uint16_t)(ESP.getEfuseMac() & 0xFFFF)));
+        advertising->enableScanResponse(false);
     } else {
-
-        advertising->addServiceUUID(hid->getHidService()->getUUID());
+        // 31-byte advertisement: flags + appearance + HID service UUID + Microsoft
+        // Swift Pair beacon. Windows 10/11 then shows a "Add <name>?" toast on nearby
+        // PCs, so the keyboard can be paired without digging through Bluetooth
+        // settings. The device name goes into the scan response (active scans only).
         NimBLEAdvertisementData advertisementData = NimBLEAdvertisementData();
         advertisementData.setFlags(BLE_HS_ADV_F_DISC_GEN);
-        advertisementData.setName(deviceName.c_str());
         advertisementData.setAppearance(appearance);
-        // The custom payload above bypasses addServiceUUID() packing, and the
-        // scan response is disabled, so without this the HID UUID (0x1812) is
-        // never advertised. iOS Settings only lists pairable BLE HID
-        // accessories that advertise 0x1812; Android lists any BLE peripheral.
+        // HID UUID (0x1812) is required for iOS/Android to list the keyboard as a
+        // pairable BLE HID accessory.
         advertisementData.setCompleteServices(hid->getHidService()->getUUID());
+        // Swift Pair manufacturer data: company 0x0006 (Microsoft), 03 00 80 + name.
+        // Length: 3 (flags) + 4 (appearance) + 4 (UUID) + 2 + 5 + name <= 31.
+        const char *nm = deviceName.c_str();
+        size_t nmLen = strlen(nm);
+        if (nmLen > 13) nmLen = 13;
+        uint8_t swift[5 + 13];
+        swift[0] = 0x06;
+        swift[1] = 0x00;
+        swift[2] = 0x03;
+        swift[3] = 0x00;
+        swift[4] = 0x80;
+        memcpy(&swift[5], nm, nmLen);
+        advertisementData.setManufacturerData(swift, 5 + nmLen);
         advertising->setAdvertisementData(advertisementData);
+
+        NimBLEAdvertisementData scanRespData = NimBLEAdvertisementData();
+        scanRespData.setName(deviceName.c_str());
+        advertising->setScanResponseData(scanRespData);
+        advertising->enableScanResponse(true);
     }
 
-    advertising->enableScanResponse(false);
     advertising->start();
     hid->setBatteryLevel(batteryLevel);
 }

@@ -9,12 +9,12 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 | Параметр | Значение |
 |---|---|
 | Env PlatformIO | `ESP32-C3-SuperMini-OLED` (`boards/ESP32-C3-SuperMini-OLED/`) |
-| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 540 016 Б (0x26C1F0), прошивать по адресу **0x0** |
-| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 474 480 Б / 0x25C1F0) |
+| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 540 720 Б (0x26C4B0), прошивать по адресу **0x0** |
+| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 475 184 Б / 0x25C4B0) |
 | Флеш | 4 МБ, DIO, 80 МГц; разделы: nvs 24K, factory 3776K (0x10000..0x3C0000), spiffs/LittleFS 256K (0x3C0000..0x400000) |
-| RAM | 71 012 Б из 327 680 (21.7%), Flash 59.2% (2 289 092 Б из 3 866 624) |
-| SHA256 образа | `E7B0A0ECB32AF117890D40A9A23780AE0D3D7C1C784DE5B4EAF0E35ECD8F830A` |
-| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 7: 2 536 304 Б, SHA256 `8A6A0ECFBBF0F3D3E3C18488CEE9DFC87868080133BBCC504CA1CED831BF64F5`) |
+| RAM | 71 012 Б из 327 680 (21.7%), Flash 59.2% (2 289 822 Б из 3 866 624) |
+| SHA256 образа | `09F87E6B9E07FE11B54A619CBC005AA3CC9D1B3E61A0A4B7AB536AFEE43D4CF4` |
+| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 8: 2 540 016 Б, SHA256 `E7B0A0ECB32AF117890D40A9A23780AE0D3D7C1C784DE5B4EAF0E35ECD8F830A`) |
 | Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS, + `ENABLE_BADBLE=1` Bad BLE) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
 
 Стоковая `custom_4Mb.csv` (factory 2.44 МиБ) не вмещала прежние разросшиеся сборки,
@@ -179,6 +179,25 @@ GPIO11–17 заняты флеш-памятью, GPIO18/19 — USB, GPIO20/21 �
 - **Файлы:** `src/modules/ble/ble_spam.h` — `BleSpamScanDevice`/`BleSpamTargetProfile`/`bleSpamScanRun(title)` вынесены в заголовок,
   добавлены `bleSpamGetScanDevices()` и `bleSpamGetBondedPeers()`; `src/modules/badusb_ble/ducky_typer.cpp` — `badbleSelectPc()`
   и подпись `Wait <цель>` в `ducky_startKb`.
+
+## Новое в сборке 9 (30.12.2026): спаривание с чужим Windows 10 (Swift Pair) и читаемый экран ожидания
+
+- **Swift Pair в рекламе BLE-клавиатуры.** В `BleKeyboard::begin()` (`lib/Bad_Usb_Lib/BleKeyboard.cpp`) пакет рекламы теперь:
+  flags `0x06` + appearance `0x03C1` (клавиатура) + HID UUID `0x1812` + **Microsoft Swift Pair** (manufacturer data `0x0006`,
+  `03 00 80` + имя устройства, до 13 байт) — всего ≤ 31 байта. Имя устройства (`BLE name`, по умолчанию `jbl flip 3`)
+  перенесено в scan response (активный скан). На Windows 10 (1703+) и 11 при запуске `Bad BLE` всплывает системное уведомление
+  «Новое устройство: <имя>» с кнопкой «Подключить» — спаривать не нужно вручную через Параметры → Bluetooth.
+  Раньше имя было в основном пакете рекламы, а Swift Pair-данных не было: чужой ПК видел клавиатуру в списке «Добавить устройство»,
+  но сам не подключался, и на экране Bruce оставалось `Waiting Victim`.
+- **Экран ожидания подключения.** `printStatusBadUSBBLE()` больше не обрезает статус до ~10 символов (старый сдвиг x=55 px):
+  статус рисуется по центру всей ширины (до 20 символов в строке, длинный переносится на вторую строку).
+  Под статусом выводится подсказка `Pair: <BLE name>` — что именно искать/подключать на ПК (`printBadBLEPairHint()`).
+- **Проверено на реальной плате (COM11 + Windows 10 22H2):** после прошивки NVS стёрт, старый бонд Windows удалён (`unpair_async`),
+  повторный скан bleak видит в рекламе `service_uuids: 00001812-…`, `manufacturer_data 0x0006: 03 00 80 6a 62 6c …` («jbl flip 3»),
+  имя в scan response; `Any PC` → `LittleFS` → скрипт → `pair()` проходит, `Client subscribed`, LED-отчёт `numlock=1`,
+  Windows показывает `paired: True, conn: 1` и переподключается сам.
+- **Файлы:** `lib/Bad_Usb_Lib/BleKeyboard.cpp` (Swift Pair + scan response), `src/modules/badusb_ble/ducky_typer.cpp`
+  (`printStatusBadUSBBLE` по центру, `printBadBLEPairHint`, подсказка `Pair: <имя>` в `ducky_setup`), `ducky_typer.h`.
 
 ## Прошивка
 
