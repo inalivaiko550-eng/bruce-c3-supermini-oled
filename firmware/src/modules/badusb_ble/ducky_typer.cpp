@@ -631,6 +631,21 @@ static void badbleSetTarget(const BleSpamScanDevice &d) {
     );
 }
 
+// Delete every stored BLE bond (NimBLE NVS). Needed when the PC side removed
+// the pairing ("jbl flip 3") while Bruce still has the old keys: Windows then
+// tries to pair again and the stale bond on Bruce makes pairing fail, so the
+// keyboard just waits for a connection forever. BLE is deinitialized while the
+// Select PC menu is shown, so bring the host up briefly to unpair.
+static bool badbleForgetBonds() {
+    NimBLEDevice::init("");
+    delay(50);
+    int n = NimBLEDevice::getNumBonds();
+    bool ok = NimBLEDevice::deleteAllBonds();
+    NimBLEDevice::deinit(true);
+    Serial.printf("[BADBLE] forgot %d paired PC(s), ok=%d\n", n, ok ? 1 : 0);
+    return ok;
+}
+
 // Scans nearby BLE advertisers, fingerprints them (same classifier as BLE Spam
 // Scan & Target) and lists computers: computers already paired with Bruce's BLE
 // keyboard first ("Paired PC", from NVS bonds), then nearby advertisers detected
@@ -672,7 +687,7 @@ static bool badbleSelectPc() {
 
         int winCount = (int)badblePcList.size();
         std::vector<Option> pcOptions;
-        pcOptions.reserve(winCount + 3);
+        pcOptions.reserve(winCount + 4);
         for (int i = 0; i < winCount; i++) {
             String label;
             if (i < bondedCount) {
@@ -684,6 +699,11 @@ static bool badbleSelectPc() {
             Serial.printf("[BADBLE] option %d: %s\n", i, label.c_str());
             pcOptions.push_back({label, []() {}});
         }
+        int forgetIdx = (bondedCount > 0) ? winCount : -1;
+        if (forgetIdx >= 0) pcOptions.push_back({"Forget paired", []() {}});
+        int allIdx = winCount + (forgetIdx >= 0 ? 1 : 0);
+        int anyIdx = allIdx + 1;
+        int rescanIdx = allIdx + 2;
         pcOptions.push_back({"All devices >", []() {}});
         pcOptions.push_back({"Any PC", []() {}});
         pcOptions.push_back({"Rescan", []() {}});
@@ -694,7 +714,12 @@ static bool badbleSelectPc() {
             badbleSetTarget(badblePcList[pick]);
             return true;
         }
-        if (pick == winCount) { // All devices
+        if (pick == forgetIdx) { // Forget paired (stale bonds)
+            badbleForgetBonds();
+            scanned = bleSpamScanRun("Select PC");
+            continue;
+        }
+        if (pick == allIdx) { // All devices
             int allCount = (int)all.size();
             std::vector<Option> allOptions;
             allOptions.reserve(allCount + 1);
@@ -711,7 +736,7 @@ static bool badbleSelectPc() {
             }
             continue; // back to the PC list (no rescan)
         }
-        if (pick == winCount + 1) { // Any PC
+        if (pick == anyIdx) { // Any PC
             Serial.println("[BADBLE] target: any PC");
             return true;
         }

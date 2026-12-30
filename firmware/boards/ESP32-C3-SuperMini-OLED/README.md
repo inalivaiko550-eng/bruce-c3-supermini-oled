@@ -9,12 +9,12 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 | Параметр | Значение |
 |---|---|
 | Env PlatformIO | `ESP32-C3-SuperMini-OLED` (`boards/ESP32-C3-SuperMini-OLED/`) |
-| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 540 720 Б (0x26C4B0), прошивать по адресу **0x0** |
-| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 475 184 Б / 0x25C4B0) |
+| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 541 344 Б (0x26C720), прошивать по адресу **0x0** |
+| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 475 808 Б / 0x25C720) |
 | Флеш | 4 МБ, DIO, 80 МГц; разделы: nvs 24K, factory 3776K (0x10000..0x3C0000), spiffs/LittleFS 256K (0x3C0000..0x400000) |
-| RAM | 71 012 Б из 327 680 (21.7%), Flash 59.2% (2 289 822 Б из 3 866 624) |
-| SHA256 образа | `09F87E6B9E07FE11B54A619CBC005AA3CC9D1B3E61A0A4B7AB536AFEE43D4CF4` |
-| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 8: 2 540 016 Б, SHA256 `E7B0A0ECB32AF117890D40A9A23780AE0D3D7C1C784DE5B4EAF0E35ECD8F830A`) |
+| RAM | 71 012 Б из 327 680 (21.7%), Flash 59.2% (2 290 344 Б из 3 866 624) |
+| SHA256 образа | `115B298D3C0BD4BE68BA7F69E94626214897BBB8E74742344810E54CB39D246B` |
+| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 9: 2 540 720 Б, SHA256 `09F87E6B9E07FE11B54A619CBC005AA3CC9D1B3E61A0A4B7AB536AFEE43D4CF4`) |
 | Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS, + `ENABLE_BADBLE=1` Bad BLE) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
 
 Стоковая `custom_4Mb.csv` (factory 2.44 МиБ) не вмещала прежние разросшиеся сборки,
@@ -198,6 +198,22 @@ GPIO11–17 заняты флеш-памятью, GPIO18/19 — USB, GPIO20/21 �
   Windows показывает `paired: True, conn: 1` и переподключается сам.
 - **Файлы:** `lib/Bad_Usb_Lib/BleKeyboard.cpp` (Swift Pair + scan response), `src/modules/badusb_ble/ducky_typer.cpp`
   (`printStatusBadUSBBLE` по центру, `printBadBLEPairHint`, подсказка `Pair: <имя>` в `ducky_setup`), `ducky_typer.h`.
+
+## Новое в сборке 10 (30.12.2026): `Forget paired` — сброс устаревших бондов BLE
+
+- **Причина «ждёт подключения» на своём ПК:** если в Windows удалить устройство `jbl flip 3` (или переустановить Windows),
+  а в NVS Bruce остался старый бонд, Windows при повторном спаривании предлагает новые ключи, а Bruce помнит старые —
+  спаривание не проходит, и клавиатура бесконечно висит на `Waiting Victim`. Проверено: бонды в NVS переживают перезагрузку
+  (`[BLESPAM] bonded peers: 1`, `Paired PC e4:48`), авто-переподключение Windows после перезагрузки Bruce работает
+  (`lib connected` → `Paired successfully` → `Client subscribed` → `LED report 0x01`), т.е. ломается именно рассинхрон бондов.
+- **Решение:** в меню `Select PC` при наличии спаренных ПК появился пункт **`Forget paired`** — удаляет все бонды NimBLE
+  (`NimBLEDevice::deleteAllBonds()`, хост BLE поднимается на время операции и снова деинициализируется), затем сразу
+  пересканирует и показывает список без `Paired PC`. После этого на ПК нужно удалить `jbl flip 3` (если он там ещё есть)
+  и спарить заново — по Swift Pair-уведомлению или через Параметры → Bluetooth. LittleFS/скрипты не затрагиваются.
+- **Проверено на реальной плате (COM11 + Windows 10 22H2):** `Forget paired` → `[BADBLE] forgot 1 paired PC(s), ok=1`,
+  повторный скан `bonded peers: 0`; чистое спаривание `pair()` → `paired ok` / `subscribed`; после сброса платы
+  `Paired PC e4:48` → авто-подключение Windows без нажатий на ПК.
+- **Файлы:** `src/modules/badusb_ble/ducky_typer.cpp` (`badbleForgetBonds()`, пункт `Forget paired` в `badbleSelectPc()`).
 
 ## Прошивка
 

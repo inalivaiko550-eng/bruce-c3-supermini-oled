@@ -9,7 +9,7 @@
 | Папка | Что там |
 |---|---|
 | `firmware/` | Оверлей прошивки: изменённые и новые файлы поверх upstream Bruce `2b6ba4d` (1.17). См. `firmware/OVERLAY_README.md`. |
-| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 540 720 Б, сборка 9) — прошит и проверен на ESP32-C3 SuperMini. |
+| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 541 344 Б, сборка 10) — прошит и проверен на ESP32-C3 SuperMini. |
 | `scripts/BadUSB/` | Пранк-скрипты для Bad BLE (`dir_c`, `matrix`, `cmd_spam`, `notepad_spam`, `rickroll`, `lock`, `logoff`, `reboot`, `shutdown`): латиница через `ALTSTRING`, не зависит от раскладки ПК. |
 | `hardware/` | KiCad-проект платы-носителя «Ellen Edition», герберы, BOM, DRC, рендеры, скрипты генерации. |
 | `case/` | Параметрический корпус Flipper 46×90×15 мм (Python → чертежи PDF/PNG). |
@@ -28,6 +28,7 @@
   - **Загрузка скриптов** (Serial CLI, работает и в LITE): `storage write /BadUSB/name.txt <размер>` → построчно текст скрипта → строка `EOF`. Готовые примеры — в `scripts/BadUSB/`.
   - **Выбор ПК и пранк-скрипты (сборка 8):** при запуске `Bad BLE` прошивка ~5 с сканирует BLE, определяет платформу (Windows / Apple / Android / Samsung, тот же классификатор, что в BLE Spam `Scan & Target`) и показывает список: сначала **спаренные с Bruce компьютеры** (`Paired PC …` — адреса из NVS-бондов NimBLE), затем найденные рядом **Windows-ПК**; ниже `All devices >` (все устройства с меткой платформы), `Any PC` (ждать любой подключившийся ПК) и `Rescan`. Выбранный ПК показывается на экране ожидания (`Wait <имя>`); BLE-реклама широковещательная, поэтому реально подключиться может любой спаренный хост. Скрипты в `/BadUSB` заменены на пранки с говорящими именами: `dir_c.txt` (`cmd /k color 2 & dir /c`), `matrix.txt` (`color 0a & tree /f`), `cmd_spam.txt` (10 окон cmd), `notepad_spam.txt` (12 Блокнотов), `rickroll.txt`, `lock.txt`, `logoff.txt`, `reboot.txt`, `shutdown.txt`. Сам Windows-ПК по BLE обычно не рекламируется, поэтому свой компьютер виден в списке после первого спаривания (`Paired PC`).
 - **Спаривание с чужим Windows 10/11 (сборка 9):** в рекламу BLE-клавиатуры (`BleKeyboard::begin()`) добавлен **Microsoft Swift Pair** (manufacturer data `0x0006`, `03 00 80` + имя устройства) вместе с HID UUID `0x1812` и appearance клавиатуры; имя (`BLE name`) перенесено в scan response. На Windows 10 (1703+) и 11 при запуске `Bad BLE` появляется системное уведомление «Новое устройство: `<имя>`» с кнопкой «Подключить» — без ручного поиска в Параметрах → Bluetooth. Экран ожидания теперь пишет статус по центру во всю ширину (раньше `Waiting Victim` обрезалось до `Waiting Vi`) и показывает подсказку `Pair: <BLE name>` — что подключать на ПК. На своём ПК (Windows 10 22H2) проверено: в рекламе видны `0x1812` и Swift Pair-данные `0x0006: 03 00 80 + имя`, спаривание и подписка проходят.
+- **Сброс устаревших бондов (сборка 10):** в `Select PC` при наличии спаренных ПК есть пункт `Forget paired` — удаляет все бонды NimBLE (`deleteAllBonds()`) и пересканирует. Нужен, если на ПК устройство удалили, а Bruce помнит старые ключи: тогда повторное спаривание не проходит и клавиатура бесконечно ждёт подключения. После `Forget paired` удалить `jbl flip 3` на ПК (если ещё есть) и спарить заново. Бонды в NVS переживают перезагрузку, авто-переподключение Windows к спаренному Bruce проверено.
 - **WiFi (LITE-сборка, EU):** регион EU (каналы 1–13, TX ≤ 13 дБм), deauth/beacon/evil portal/netcut/sniffer/recover и др. Встроенный `deauthThermalGuard()`: при ≥65 °C — пауза 200 мс, при ≥78 °C — до 25×100 мс с выходом по Esc (подключён во все атаки/сканеры).
 - **BLE:** Jammer, Spam (Scan & Target / Mass Spam, 7 типов + `Random / All`, ручной выбор профиля или авто по платформе), Sniffer. В `Android Device Alert` — выбор бренда: All Brands, Samsung, Google Pixel, Xiaomi, Redmi, POCO, Realme, OPPO, OnePlus, Vivo, iQOO, Nokia, Tecno/Infinix, Alcatel/TCL, ZTE/Nubia, Motorola, Nothing, Honor/Huawei, Sony, JBL, Bose, Anker/soundcore, LG, Generic Android (у каждого бренда свои Fast Pair model ID + Samsung EasySetup, Xiaomi Quick Connect, vivo/iQOO TWS и геймпады). В `Windows Swift Pair` — версии `Win 11 SwiftPair`, `Win 10 SwiftPair`, `Win 8.1 BLE list`, `Win 8 BLE list`, `Win 7`, `Vista`, `XP` + `Random / All`, пресеты и свои имена. Swift Pair-попапы работают в Windows 10 (1703+) и 11; в Windows 8/8.1 BLE есть, но без Swift Pair (устройство видно в списке Bluetooth); в XP/Vista/7 нативного BLE-стека нет — это только именованный BLE-beacon.
 - **IR:** передатчик GPIO10 (через ключ Q1 на IR-светодиод), приёмник TSOP38238 на GPIO4; TV-B-Gone, Custom IR, Jammer.
@@ -62,7 +63,7 @@ Windows, PowerShell (порт COM11 заменить на свой):
 
 Или в Arduino IDE / Flash Download Tool: адрес `0x0`, режим DIO, 80 МГц, 4 МБ. После прошивки ESP перезагружается, через ~3 с появляется главное меню (перед ним — заставка Эллен).
 
-SHA256 образа: `09F87E6B9E07FE11B54A619CBC005AA3CC9D1B3E61A0A4B7AB536AFEE43D4CF4`.
+SHA256 образа: `115B298D3C0BD4BE68BA7F69E94626214897BBB8E74742344810E54CB39D246B`.
 
 > ⚠️ Полный образ по адресу `0x0` стирает NVS, где хранятся ключи спаривания BLE. После перепрошивки, если ПК помнит старое устройство, отвяжите его в Windows (Параметры → Bluetooth → удалить устройство) и спарьте заново.
 
@@ -94,7 +95,7 @@ pio run -e ESP32-C3-SuperMini-OLED
 ### Релиз v1.0.0
 
 В [Releases](https://github.com/inalivaiko550-eng/bruce-c3-supermini-oled/releases/tag/v1.0.0) лежат:
-- `Bruce-ESP32-C3-SuperMini-OLED.bin` — прошивка (сборка 9, с Bad BLE, выбором ПК, пранк-скриптами и Swift Pair для спаривания с Windows);
+- `Bruce-ESP32-C3-SuperMini-OLED.bin` — прошивка (сборка 10, с Bad BLE, выбором ПК, пранк-скриптами, Swift Pair и `Forget paired`);
 - `BruceC3_Ellen.kicad_pcb` и `BruceC3_Ellen.kicad_pro` — проект платы KiCad 10;
 - `BruceC3_Ellen_v1.0_gerbers.zip` — герберы + drill для заказа платы;
 - `BOM.md` / `BOM.csv` — перечень компонентов;
@@ -115,7 +116,7 @@ pio run -e ESP32-C3-SuperMini-OLED
 - Wi-Fi регион жёстко EU (1–13 каналы, 13 дБм) через linker-wrap `__wrap_esp_wifi_set_mode`/`__wrap_esp_wifi_start`.
 - На ESP32-C3 нет SD-слота в этой сборке — доступен LittleFS 256 КБ; `/boot.gif` с SD не проверялся (нет слота).
 - GPIO19 занят USB и в этой плате не используется.
-- Bad BLE работает только по Bluetooth (BLE HID) и требует спаривания с ПК; USB BadUSB на ESP32-C3 невозможен. Скрипты лежат в `/BadUSB` (если папки нет — ищутся в корне LittleFS). На чужом ПК: запустить `Bad BLE`, выбрать `Any PC` → `LittleFS` → скрипт; в Windows 10 (1703+)/11 всплывает Swift Pair-уведомление с именем устройства — нажать «Подключить» (если уведомлений нет: Параметры → Bluetooth → добавить устройство → выбрать имя `BLE name`). После подключения на Bruce нажать `SEL`.
+- Bad BLE работает только по Bluetooth (BLE HID) и требует спаривания с ПК; USB BadUSB на ESP32-C3 невозможен. Скрипты лежат в `/BadUSB` (если папки нет — ищутся в корне LittleFS). На чужом ПК: запустить `Bad BLE`, выбрать `Any PC` → `LittleFS` → скрипт; в Windows 10 (1703+)/11 всплывает Swift Pair-уведомление с именем устройства — нажать «Подключить» (если уведомлений нет: Параметры → Bluetooth → добавить устройство → выбрать имя `BLE name`). После подключения на Bruce нажать `SEL`. Если на ПК устройство удалили, а Bruce помнит старое спаривание (висит `Waiting Victim`, ПК не подключается) — в `Select PC` выбрать `Forget paired`, удалить `jbl flip 3` на ПК и спарить заново.
 - Windows-ПК по BLE не рекламирует себя, поэтому в списке `Bad BLE → Select PC` он появляется как `Paired PC …` после первого спаривания с Bruce; найденные рядом Windows-устройства (Swift Pair / Microsoft manufacturer data) показываются автоматически. BLE-реклама широковещательная — выбор ПК влияет на подпись ожидания, а не на адресата пакетов.
 - Прошивка полного образа по `0x0` стирает NVS и ключи спаривания BLE — после перепрошивки устройство нужно спарить заново (предварительно удалив старую привязку в ПК).
 - Рисунок Эллен — фанатская дань уважения; исходный GIF сгенерирован `tools/make_ellen_boot.py` и встроен в прошивку (`src/core/ellen_boot_gif.h`).
