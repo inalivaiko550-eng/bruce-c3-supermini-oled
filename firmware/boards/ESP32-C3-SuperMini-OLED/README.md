@@ -9,12 +9,12 @@ ESP32-C3 SuperMini (4 МБ flash, без PSRAM, RISC-V одноядерный) �
 | Параметр | Значение |
 |---|---|
 | Env PlatformIO | `ESP32-C3-SuperMini-OLED` (`boards/ESP32-C3-SuperMini-OLED/`) |
-| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 541 344 Б (0x26C720), прошивать по адресу **0x0** |
-| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 475 808 Б / 0x25C720) |
+| Образ | `Bruce-ESP32-C3-SuperMini-OLED.bin`, 2 543 376 Б (0x26CF10), прошивать по адресу **0x0** |
+| Внутри | bootloader 0x0 + partition table 0x8000 + app 0x10000 (firmware.bin 2 477 840 Б / 0x25CF10) |
 | Флеш | 4 МБ, DIO, 80 МГц; разделы: nvs 24K, factory 3776K (0x10000..0x3C0000), spiffs/LittleFS 256K (0x3C0000..0x400000) |
-| RAM | 71 012 Б из 327 680 (21.7%), Flash 59.2% (2 290 344 Б из 3 866 624) |
-| SHA256 образа | `115B298D3C0BD4BE68BA7F69E94626214897BBB8E74742344810E54CB39D246B` |
-| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 9: 2 540 720 Б, SHA256 `09F87E6B9E07FE11B54A619CBC005AA3CC9D1B3E61A0A4B7AB536AFEE43D4CF4`) |
+| RAM | 71 028 Б из 327 680 (21.7%), Flash 59.3% (2 292 318 Б из 3 866 624) |
+| SHA256 образа | `5C92325378A1659BAFF4D30EC6A5BD027C1B70811D9B1F0A2AD923360F441483` |
+| Бэкап | `D:\bruce_c3\Bruce-ESP32-C3-SuperMini-OLED.prev.bin` — предыдущая прошивка (сборка 10: 2 541 344 Б, SHA256 `115B298D3C0BD4BE68BA7F69E94626214897BBB8E74742344810E54CB39D246B`) |
 | Сборка | `env_light` (`LITE_VERSION=1`, урезанные IR-протоколы, без JS, + `ENABLE_BADBLE=1` Bad BLE) + LovyanGFX 1.3.2 (`Panel_SSD1306`, `Bus_I2C`) |
 
 Стоковая `custom_4Mb.csv` (factory 2.44 МиБ) не вмещала прежние разросшиеся сборки,
@@ -215,6 +215,42 @@ GPIO11–17 заняты флеш-памятью, GPIO18/19 — USB, GPIO20/21 �
   `Paired PC e4:48` → авто-подключение Windows без нажатий на ПК.
 - **Файлы:** `src/modules/badusb_ble/ducky_typer.cpp` (`badbleForgetBonds()`, пункт `Forget paired` в `badbleSelectPc()`).
 
+## Новое в сборке 11 (30.12.2026): ребут после Sleep и чёрный экран
+
+- **Ребут после `Config → Power → Sleep` (подтверждено на плате).** Симптом: после пробуждения из Sleep
+  через ~5 с в Serial `E task_wdt: Task watchdog got triggered ... Rebooting...`, затем
+  `rst:0xc (RTC_SW_CPU_RST),boot:0xf (SPI_FAST_FLASH_BOOT)` — устройство уходило в ребут-цикл при каждом
+  пробуждении. Причина: `sleepModeOff()` вызывал `enableCore0WDT()/enableLoopWDT()/feedLoopWDT()`;
+  `loopTask` кормит WDT только перед `loop()`, а `loop()` в Bruce не возвращается (`mainMenu.begin()` —
+  бесконечный цикл), поэтому через 5 с (`CONFIG_ESP_TASK_WDT_TIMEOUT_S=5`, PANIC=y) срабатывал task WDT panic.
+  **Исправление:** `sleepModeOn()/sleepModeOff()` больше не трогают WDT; `sleepModeOff()` дополнительно
+  сбрасывает `previousMillis`/`isScreenOff`/`dimmer`, чтобы экран не гас сразу после пробуждения.
+  Проверено: Sleep → пробуждение → +12 с, `resets=0`, меню на месте.
+- **Чёрный экран SSD1306.** В сборке 10 `tft.setSleepMode()` только ставил флаг, `panelSleep()`/`turnOffDisplay()`
+  для OLED не слали в панель ничего, `wakeUpScreen()` не перерисовывал кадр — при просадке питания (BLE/Wi‑Fi TX)
+  или I2C-глитче контроллер SSD1306 мог потерять регистры/GDDRAM и остаться чёрным до перезагрузки.
+  **Исправление:** `src/core/display.cpp` — реальные `0xAE`/`0xAF` в `panelSleep()`, а `checkDisplayHealth()`
+  (из `check()`, только в main-задаче: `Bus_I2C` не потокобезопасен) обрабатывает отложенные off/wake от
+  input-задачи и раз в 10 с пересылает конфигурацию SSD1306 (start line, remap, COM scan, scroll off,
+  display-on-resume, clock, mux 1/64, offset, horizontal addressing, charge pump, COM pins, invert, contrast)
+  и полный кадр 128×64 через `Panel_SSD1306::display(0,0,w,h)`; `tft_display::native()` в
+  `lib/DisplayDrivers/src/backends/lovyan.cpp` теперь возвращает `this`. Диммер (120 с) реально гасит экран
+  (`0xAE`), первое нажатие будит, перерисовывает кадр и не превращается в клик. Периодический refresh
+  проверен циклами Bad BLE (8 циклов: heap стабилен 164.6–165.5 КБ, ребутов нет).
+- **Журнал причин сброса.** `src/main.cpp` + `include/globals.h`: при загрузке в Serial и в `/reset.log`
+  (LittleFS, ротация при >900 Б) пишется `boot=N reason=... (код) rom=... (код) prev_uptime=...s heap=...`
+  (RTC-память хранит счётчик загрузок и uptime прошлой сессии, обновляется раз в 10 с из `resetLogTick()`).
+  `storage read /reset.log` по Serial CLI или `cat /reset.log`. `POWERON` — включение питания, `BROWNOUT` —
+  просадка питания (батарея/кабель/boost), `TASK_WDT`/`INT_WDT` — зависание, `PANIC` — исключение,
+  `SW_RESTART` — `ESP.restart()`, `USB_UART` — сброс при открытии COM-порта (норма при прошивке/мониторе).
+  Проверено на плате: `power reboot` → `reason=SW_RESTART(3) rom=12(SW_CPU)` в логе.
+- **Проверено на реальной плате (COM11, сборка 11):** загрузка, `[RESET]` в Serial и `/reset.log`,
+  Sleep → wake без ребута, `power reboot` → `SW_RESTART` в логе, диммер 5 с (гаснет, ребутов нет),
+  8 циклов `Bad BLE → Select PC → Esc` (heap без утечек, меню Main Menu), спаривание с Windows 10 22H2
+  после прошивки (`paired: True, conn: 1`, `bonded peers: 1`, `Paired PC e4:48`), Esc при активном BLE.
+- **Файлы:** `src/core/powerSave.cpp`, `src/core/display.cpp`, `include/globals.h`, `src/main.cpp`,
+  `lib/DisplayDrivers/src/backends/lovyan.cpp`.
+
 ## Прошивка
 
 1. Перевести плату в загрузчик: зажать **BOOT** (GPIO9), подключить USB-C, отпустить BOOT.
@@ -373,6 +409,11 @@ Temporary-каталоги компилятора на C: — на момент 
 
 ## Важно
 
+- Сборка 11 (30.12.2026) прошита на плату и проверена: ребут после Sleep устранён (Sleep → wake → +12 с, resets=0),
+  SSD1306 восстанавливается после сбоев и реально гаснет по диммеру, `[RESET]`/`/reset.log` пишут причину сброса
+  (`power reboot` → `SW_RESTART`). Образ: 2 543 376 Б, SHA256 `5C92325378A1659BAFF4D30EC6A5BD027C1B70811D9B1F0A2AD923360F441483`.
+  Если ребуты повторятся — посмотреть `/reset.log` (`storage read /reset.log`): `BROWNOUT` укажет на просадку питания
+  (батарея/кабель/boost), `PANIC`/`WDT` — на программный сбой.
 - Сборка 7 (Bad BLE, 29.12.2026, вечер) прошита на плату и проверена на Windows: спаривание BLE HID, `GUI SPACE` (Win+Space) и
   `ALTSTRING`-скрипты на русской раскладке (см. раздел «Новое в сборке 7»). Образ: 2 536 304 Б, SHA256 `8A6A0ECFBBF0F3D3E3C18488CEE9DFC87868080133BBCC504CA1CED831BF64F5`.
 - Сборка 29.12 (вечер, с фиксом гифки и `Random / All`) прошита на реальную плату (ESP32-C3 SuperMini + SSD1306, COM11) и проверена:

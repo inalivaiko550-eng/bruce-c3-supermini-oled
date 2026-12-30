@@ -21,7 +21,74 @@ static int s_pageDownX = 0, s_pageDownY = 0, s_pageDownW = 0, s_pageDownH = 0;
 static int s_pageUpTargetIndex = 0, s_pageDownTargetIndex = 0;
 #endif
 
-// Send the ST7789 into or out of sleep mode
+#if defined(MONOCHROME_DISPLAY) && defined(USE_LOVYANGFX)
+// ---- SSD1306 (1-bit I2C OLED) helpers -------------------------------------------
+// The OLED has no backlight: brightness is meaningless and the only way to really
+// turn the panel off is SSD1306 display-off (0xAE). The controller also loses its
+// registers and GDDRAM when the 3.3 V rail dips (BLE/Wi-Fi TX bursts) or the I2C
+// bus glitches, which shows up as a black screen until the next reboot. LovyanGFX
+// never re-sends the init sequence, so we do it ourselves and push the whole
+// framebuffer back. Bus_I2C has no locking, so these helpers must only run on the
+// Arduino loop task (never in taskInputHandler / the dimmer path).
+static volatile bool s_oledOffPending = false;
+static volatile bool s_oledWakePending = false;
+static bool s_oledIsOff = false;
+
+// Arduino loopTask handle (defined in the core). Bus_I2C has no locking, so all
+// real panel I/O must run on that task.
+extern TaskHandle_t loopTaskHandle;
+
+// Re-send the SSD1306 configuration, display-on and the complete framebuffer.
+static bool oledPanelApplyConfigAndRefresh() {
+    lgfx::LGFX_Device *dev = tft.native();
+    if (!dev) return false;
+    lgfx::Panel_Device *panel = dev->getPanel();
+    if (!panel) return false;
+
+    panel->startWrite(true);
+    // Panel_SSD1306::getInitCommands() minus DISP_OFF, plus the COM pin layout
+    // LovyanGFX programs after init. writeCommand(data, length) takes the length
+    // in BYTES (Panel_Device shifts it left by 3 before handing it to the bus),
+    // with the first byte in the low 8 bits.
+    static const uint8_t singles[] = {
+        0x40, // start line 0
+        0xA0, // segment remap off
+        0xC0, // COM scan direction normal
+        0x2E, // deactivate scroll
+        0xA4, // resume display from GDDRAM
+    };
+    static const uint8_t pairs[][2] = {
+        {0xD5, 0x80}, // display clock divide
+        {0xA8, 0x3F}, // multiplex 1/64
+        {0xD3, 0x00}, // display offset 0
+        {0x20, 0x00}, // horizontal addressing mode (required by display())
+        {0x8D, 0x14}, // charge pump on
+        {0xDA, 0x12}, // COM pins configuration (SSD1306 default)
+    };
+    for (const auto &c : singles) panel->writeCommand(c, 1);
+    for (const auto &p : pairs) panel->writeCommand(p[0] | (uint32_t(p[1]) << 8), 2);
+    panel->setInvert(panel->getInvert()); // 0xA6 / 0xA7
+    uint8_t br = dev->getBrightness();
+    if (br == 0) br = 127; // never leave the panel at contrast 0 (would stay black)
+    panel->setBrightness(br);
+    uint16_t w = panel->width();
+    uint16_t h = panel->height();
+    if (w && h) panel->display(0, 0, w, h); // push the full frame first
+    panel->writeCommand(0xAF, 1);           // then display on (0xAE -> 0xAF)
+    panel->endWrite();
+    return true;
+}
+
+static void oledPanelOff() {
+    lgfx::LGFX_Device *dev = tft.native();
+    if (!dev) return;
+    lgfx::Panel_Device *panel = dev->getPanel();
+    if (!panel) return;
+    panel->setSleep(true); // 0xAE display off
+}
+#endif
+
+// Send the panel into or out of sleep mode
 void panelSleep(bool on) {
 #if defined(ST7789_2_DRIVER) || defined(ST7789_DRIVER)
     if (on) {
@@ -31,6 +98,34 @@ void panelSleep(bool on) {
         tft.writecommand(0x11); // SLPOUT: panel on
         delay(120);
     }
+#elif defined(MONOCHROME_DISPLAY) && defined(USE_LOVYANGFX)
+    // SSD1306: 0xAE / 0xAF. On wake, re-send init and the full frame so the panel
+    // comes back even if it lost its registers while we were asleep.
+    if (xTaskGetCurrentTaskHandle() != loopTaskHandle) {
+        // Called from another task (e.g. the CLI `sleep` command): only flip the
+        // flags here, the main task performs the I2C traffic on its next check().
+        if (on) {
+            tft.setSleepMode(true);
+            s_oledOffPending = true;
+            s_oledWakePending = false;
+        } else {
+            tft.setSleepMode(false);
+            s_oledWakePending = true;
+            s_oledOffPending = false;
+        }
+        return;
+    }
+    if (on) {
+        tft.setSleepMode(true);
+        oledPanelOff();
+        s_oledIsOff = true;
+    } else {
+        tft.setSleepMode(false);
+        oledPanelApplyConfigAndRefresh();
+        s_oledIsOff = false;
+    }
+    s_oledOffPending = false;
+    s_oledWakePending = false;
 #endif
     // Disables tft writings on the display
     tft.setSleepMode(on);
@@ -144,7 +239,14 @@ void setTftDisplay(int x, int y, uint16_t fc, int size, uint16_t bg) {
     tft.setTextColor(fc, bg);
 }
 
-void turnOffDisplay() { setBrightness(0, false); }
+void turnOffDisplay() {
+    setBrightness(0, false);
+#if defined(MONOCHROME_DISPLAY) && defined(USE_LOVYANGFX)
+    // Called from the input task (dimmer timeout): defer the I2C command to the main task.
+    s_oledOffPending = true;
+    s_oledWakePending = false;
+#endif
+}
 
 bool wakeUpScreen() {
     previousMillis = millis();
@@ -152,6 +254,19 @@ bool wakeUpScreen() {
         isScreenOff = false;
         dimmer = false;
         getBrightness();
+#if defined(MONOCHROME_DISPLAY) && defined(USE_LOVYANGFX)
+        if (xTaskGetCurrentTaskHandle() == loopTaskHandle) {
+            // Main task: safe to talk to the panel right away.
+            oledPanelApplyConfigAndRefresh();
+            s_oledIsOff = false;
+            s_oledWakePending = false;
+            s_oledOffPending = false;
+        } else {
+            // Input task: the main task re-enables the panel on its next check().
+            s_oledWakePending = true;
+            s_oledOffPending = false;
+        }
+#endif
         vTaskDelay(pdMS_TO_TICKS(200));
         return true;
     } else if (dimmer) {
@@ -161,6 +276,44 @@ bool wakeUpScreen() {
         return true;
     }
     return false;
+}
+
+/***************************************************************************************
+** Function name: checkDisplayHealth
+** Description:   Keeps the SSD1306 alive (see the helpers above). Safe to call from
+**                any task: only the Arduino loop task ever touches the I2C panel.
+***************************************************************************************/
+void checkDisplayHealth() {
+    resetLogTick();
+#if defined(MONOCHROME_DISPLAY) && defined(USE_LOVYANGFX)
+    if (xTaskGetCurrentTaskHandle() != loopTaskHandle) return; // Bus_I2C is not thread-safe
+
+    if (s_oledOffPending) {
+        s_oledOffPending = false;
+        oledPanelOff();
+        s_oledIsOff = true;
+        return;
+    }
+    if (s_oledWakePending) {
+        s_oledWakePending = false;
+        oledPanelApplyConfigAndRefresh();
+        s_oledIsOff = false;
+        return;
+    }
+    if (isSleeping || isScreenOff || s_oledIsOff) return;
+
+    // Periodic refresh: re-send the SSD1306 configuration and the full frame so a
+    // controller that silently reset itself (supply dip / I2C glitch) comes back.
+    static uint32_t lastRefresh = 0;
+    uint32_t now = millis();
+    if (lastRefresh == 0) {
+        lastRefresh = now;
+        return;
+    }
+    if (now - lastRefresh < 10000UL) return;
+    lastRefresh = now;
+    oledPanelApplyConfigAndRefresh();
+#endif
 }
 
 /***************************************************************************************

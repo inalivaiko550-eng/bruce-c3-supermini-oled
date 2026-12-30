@@ -9,7 +9,10 @@
 #include "core/utils.h"
 #include "current_year.h"
 #include "esp32-hal-psram.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
+#include "esp_rom_sys.h"
+#include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "esp_wifi.h"
 #include <functional>
@@ -462,6 +465,110 @@ void startup_sound() {
 }
 
 /*********************************************************************
+ **  Function: reset reason log
+ **  Keeps a short /reset.log on LittleFS with the reset cause of every boot
+ **  (BROWNOUT / TASK_WDT / PANIC / POWERON ...) plus how long the previous
+ **  session ran. RTC memory survives software/WDT/brownout resets, so the
+ **  uptime counter is updated there every ~10 s and read back on next boot.
+ *********************************************************************/
+struct ResetTrack {
+    uint32_t magic;
+    uint32_t boots;
+    uint32_t uptimeSec;
+};
+RTC_NOINIT_ATTR static ResetTrack resetTrack;
+static constexpr uint32_t RESET_TRACK_MAGIC = 0x42525543UL; // "BRUC"
+
+static const char *romResetReasonName(int r) {
+    switch (r) {
+        case 1: return "POWERON";
+        case 3: return "SW_SYS";
+        case 5: return "DEEPSLEEP";
+        case 7: return "MWDT0_SYS";
+        case 8: return "MWDT1_SYS";
+        case 9: return "RTC_WDT_SYS";
+        case 11: return "MWDT0_CPU";
+        case 12: return "SW_CPU";
+        case 13: return "RTC_WDT_CPU";
+        case 15: return "BROWNOUT";
+        case 16: return "RTC_WDT";
+        case 17: return "MWDT1_CPU";
+        case 18: return "SUPER_WDT";
+        case 19: return "CLK_GLITCH";
+        case 20: return "EFUSE_CRC";
+        case 21: return "USB_UART";
+        case 22: return "USB_JTAG";
+        case 23: return "PWR_GLITCH";
+        default: return "?";
+    }
+}
+
+static const char *resetReasonName(esp_reset_reason_t r) {
+    switch (r) {
+        case ESP_RST_POWERON: return "POWERON";
+        case ESP_RST_EXT: return "EXT_PIN";
+        case ESP_RST_SW: return "SW_RESTART";
+        case ESP_RST_PANIC: return "PANIC";
+        case ESP_RST_INT_WDT: return "INT_WDT";
+        case ESP_RST_TASK_WDT: return "TASK_WDT";
+        case ESP_RST_WDT: return "WDT";
+        case ESP_RST_DEEPSLEEP: return "DEEPSLEEP_WAKE";
+        case ESP_RST_BROWNOUT: return "BROWNOUT";
+        case ESP_RST_SDIO: return "SDIO";
+        case ESP_RST_USB: return "USB_UART";
+        case ESP_RST_JTAG: return "JTAG";
+        case ESP_RST_EFUSE: return "EFUSE";
+        case ESP_RST_PWR_GLITCH: return "PWR_GLITCH";
+        case ESP_RST_CPU_LOCKUP: return "CPU_LOCKUP";
+        default: return "UNKNOWN";
+    }
+}
+
+void resetLogTick() {
+    static uint32_t last = 0;
+    uint32_t now = millis();
+    if (now - last < 10000UL) return;
+    last = now;
+    if (resetTrack.magic == RESET_TRACK_MAGIC) resetTrack.uptimeSec = now / 1000UL;
+}
+
+static void logResetReason() {
+    esp_reset_reason_t reason = esp_reset_reason();
+    int rom = (int)esp_rom_get_reset_reason(0);
+    uint32_t prevUptime = 0;
+    if (resetTrack.magic == RESET_TRACK_MAGIC) {
+        prevUptime = resetTrack.uptimeSec;
+        resetTrack.boots++;
+    } else {
+        resetTrack.magic = RESET_TRACK_MAGIC;
+        resetTrack.boots = 1;
+    }
+    resetTrack.uptimeSec = 0;
+
+    char line[160];
+    snprintf(
+        line, sizeof(line), "boot=%lu reason=%s(%d) rom=%d(%s) prev_uptime=%lus heap=%u\n",
+        (unsigned long)resetTrack.boots, resetReasonName(reason), (int)reason, rom, romResetReasonName(rom),
+        (unsigned long)prevUptime, (unsigned)ESP.getFreeHeap()
+    );
+    Serial.print("[RESET] ");
+    Serial.print(line);
+
+    // Keep the file under SAFE_STACK_BUFFER_SIZE (1024) so `read /reset.log` works over CLI.
+    if (LittleFS.exists("/reset.log")) {
+        File rf = LittleFS.open("/reset.log", FILE_READ);
+        size_t sz = rf ? rf.size() : 0;
+        if (rf) rf.close();
+        if (sz > 900) LittleFS.remove("/reset.log");
+    }
+    File f = LittleFS.open("/reset.log", FILE_APPEND);
+    if (f) {
+        f.print(line);
+        f.close();
+    }
+}
+
+/*********************************************************************
  **  Function: setup
  **  Where the devices are started and variables set
  *********************************************************************/
@@ -513,6 +620,7 @@ void setup() {
 
     _pre_storage_gpio();
     begin_storage();
+    logResetReason();
     RAM_LOG("after-storage"); // bruceConfig/bruceConfigPins loaded from FS
     begin_tft();
     init_clock();

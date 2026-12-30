@@ -42,11 +42,10 @@ void sleepModeOn() {
 
     panelSleep(true); //  power down screen
 
-    disableCore0WDT();
-#if SOC_CPU_CORES_NUM > 1
-    disableCore1WDT();
-#endif
-    disableLoopWDT();
+    // Do NOT touch the task watchdogs here. The Arduino loopTask is not subscribed
+    // to the TWDT by default; the old enableLoopWDT() in sleepModeOff() subscribed
+    // it, but loop() never returns (mainMenu.begin() loops forever), so the 5 s
+    // task watchdog fired right after every wake-up and rebooted the device.
     delay(200);
 }
 
@@ -57,11 +56,10 @@ void sleepModeOff() {
     panelSleep(false); // wake the screen back up
 
     getBrightness();
-    enableCore0WDT();
-#if SOC_CPU_CORES_NUM > 1
-    enableCore1WDT();
-#endif
-    enableLoopWDT();
-    feedLoopWDT();
+    // Waking up is user activity: restart the dimmer countdown, otherwise the
+    // screen would go straight back to "off" on the next checkPowerSaveTime().
+    previousMillis = millis();
+    isScreenOff = false;
+    dimmer = false;
     delay(200);
 }

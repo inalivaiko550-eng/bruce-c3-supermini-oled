@@ -9,7 +9,7 @@
 | Папка | Что там |
 |---|---|
 | `firmware/` | Оверлей прошивки: изменённые и новые файлы поверх upstream Bruce `2b6ba4d` (1.17). См. `firmware/OVERLAY_README.md`. |
-| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 541 344 Б, сборка 10) — прошит и проверен на ESP32-C3 SuperMini. |
+| `firmware/Bruce-ESP32-C3-SuperMini-OLED.bin` | Готовый образ (2 543 376 Б, сборка 11) — прошит и проверен на ESP32-C3 SuperMini. |
 | `scripts/BadUSB/` | Пранк-скрипты для Bad BLE (`dir_c`, `matrix`, `cmd_spam`, `notepad_spam`, `rickroll`, `lock`, `logoff`, `reboot`, `shutdown`): латиница через `ALTSTRING`, не зависит от раскладки ПК. |
 | `hardware/` | KiCad-проект платы-носителя «Ellen Edition», герберы, BOM, DRC, рендеры, скрипты генерации. |
 | `case/` | Параметрический корпус Flipper 46×90×15 мм (Python → чертежи PDF/PNG). |
@@ -29,11 +29,15 @@
   - **Выбор ПК и пранк-скрипты (сборка 8):** при запуске `Bad BLE` прошивка ~5 с сканирует BLE, определяет платформу (Windows / Apple / Android / Samsung, тот же классификатор, что в BLE Spam `Scan & Target`) и показывает список: сначала **спаренные с Bruce компьютеры** (`Paired PC …` — адреса из NVS-бондов NimBLE), затем найденные рядом **Windows-ПК**; ниже `All devices >` (все устройства с меткой платформы), `Any PC` (ждать любой подключившийся ПК) и `Rescan`. Выбранный ПК показывается на экране ожидания (`Wait <имя>`); BLE-реклама широковещательная, поэтому реально подключиться может любой спаренный хост. Скрипты в `/BadUSB` заменены на пранки с говорящими именами: `dir_c.txt` (`cmd /k color 2 & dir /c`), `matrix.txt` (`color 0a & tree /f`), `cmd_spam.txt` (10 окон cmd), `notepad_spam.txt` (12 Блокнотов), `rickroll.txt`, `lock.txt`, `logoff.txt`, `reboot.txt`, `shutdown.txt`. Сам Windows-ПК по BLE обычно не рекламируется, поэтому свой компьютер виден в списке после первого спаривания (`Paired PC`).
 - **Спаривание с чужим Windows 10/11 (сборка 9):** в рекламу BLE-клавиатуры (`BleKeyboard::begin()`) добавлен **Microsoft Swift Pair** (manufacturer data `0x0006`, `03 00 80` + имя устройства) вместе с HID UUID `0x1812` и appearance клавиатуры; имя (`BLE name`) перенесено в scan response. На Windows 10 (1703+) и 11 при запуске `Bad BLE` появляется системное уведомление «Новое устройство: `<имя>`» с кнопкой «Подключить» — без ручного поиска в Параметрах → Bluetooth. Экран ожидания теперь пишет статус по центру во всю ширину (раньше `Waiting Victim` обрезалось до `Waiting Vi`) и показывает подсказку `Pair: <BLE name>` — что подключать на ПК. На своём ПК (Windows 10 22H2) проверено: в рекламе видны `0x1812` и Swift Pair-данные `0x0006: 03 00 80 + имя`, спаривание и подписка проходят.
 - **Сброс устаревших бондов (сборка 10):** в `Select PC` при наличии спаренных ПК есть пункт `Forget paired` — удаляет все бонды NimBLE (`deleteAllBonds()`) и пересканирует. Нужен, если на ПК устройство удалили, а Bruce помнит старые ключи: тогда повторное спаривание не проходит и клавиатура бесконечно ждёт подключения. После `Forget paired` удалить `jbl flip 3` на ПК (если ещё есть) и спарить заново. Бонды в NVS переживают перезагрузку, авто-переподключение Windows к спаренному Bruce проверено.
+- **Стабильность: ребут после Sleep и чёрный экран (сборка 11):**
+  - **Ребут после выхода из `Config → Power → Sleep`.** `sleepModeOff()` включал loop-WDT (`enableLoopWDT()`), а `loop()` в Bruce не возвращается (`mainMenu.begin()` — бесконечный цикл), поэтому через 5 с после пробуждения срабатывал `task_wdt: Task watchdog got triggered` → `Rebooting...`. WDT из `sleepModeOn()/sleepModeOff()` убран, после пробуждения сбрасываются таймеры диммера/экрана и CPU возвращается на штатную частоту. Проверено на плате: Sleep → пробуждение → +12 с без ребута.
+  - **Чёрный экран SSD1306.** Раньше `panelSleep()`/`turnOffDisplay()` для OLED ничего не слали в панель (только ставили флаг), а `wakeUpScreen()` не перерисовывал кадр; при просадке питания/I2C-глитче контроллер SSD1306 терял регистры и оставался чёрным до перезагрузки. Теперь `panelSleep()` шлёт реальные `0xAE`/`0xAF`, а `checkDisplayHealth()` (вызывается из `check()`, только в main-задаче, т.к. `Bus_I2C` не потокобезопасен) раз в 10 с пересылает конфигурацию SSD1306 + полный кадр (0xAF, адресация, contrast, invert, `display(0,0,128,64)`), так что панель сама восстанавливается из любого сбоя. Диммер (120 с) теперь реально гасит экран (`0xAE`), первое нажатие будит и перерисовывает кадр, не проглатываясь как клик.
+  - **Журнал причин сброса.** При каждой загрузке в Serial пишется `[RESET] boot=N reason=... (код) rom=... (код) prev_uptime=...s heap=...`, и та же строка дописывается в `/reset.log` в LittleFS (ротация после ~900 Б; смотреть `storage read /reset.log` или `cat /reset.log` по Serial CLI). Причины: `POWERON`, `BROWNOUT` (просадка питания — батарея/кабель/boost), `TASK_WDT`/`INT_WDT`, `PANIC`, `SW_RESTART`, `USB_UART` (сброс при открытии COM-порта) и т.д. Если после обновления ребуты продолжатся — по `/reset.log` сразу видно, аппаратная это просадка (`BROWNOUT`) или программный сбой.
 - **WiFi (LITE-сборка, EU):** регион EU (каналы 1–13, TX ≤ 13 дБм), deauth/beacon/evil portal/netcut/sniffer/recover и др. Встроенный `deauthThermalGuard()`: при ≥65 °C — пауза 200 мс, при ≥78 °C — до 25×100 мс с выходом по Esc (подключён во все атаки/сканеры).
 - **BLE:** Jammer, Spam (Scan & Target / Mass Spam, 7 типов + `Random / All`, ручной выбор профиля или авто по платформе), Sniffer. В `Android Device Alert` — выбор бренда: All Brands, Samsung, Google Pixel, Xiaomi, Redmi, POCO, Realme, OPPO, OnePlus, Vivo, iQOO, Nokia, Tecno/Infinix, Alcatel/TCL, ZTE/Nubia, Motorola, Nothing, Honor/Huawei, Sony, JBL, Bose, Anker/soundcore, LG, Generic Android (у каждого бренда свои Fast Pair model ID + Samsung EasySetup, Xiaomi Quick Connect, vivo/iQOO TWS и геймпады). В `Windows Swift Pair` — версии `Win 11 SwiftPair`, `Win 10 SwiftPair`, `Win 8.1 BLE list`, `Win 8 BLE list`, `Win 7`, `Vista`, `XP` + `Random / All`, пресеты и свои имена. Swift Pair-попапы работают в Windows 10 (1703+) и 11; в Windows 8/8.1 BLE есть, но без Swift Pair (устройство видно в списке Bluetooth); в XP/Vista/7 нативного BLE-стека нет — это только именованный BLE-beacon.
 - **IR:** передатчик GPIO10 (через ключ Q1 на IR-светодиод), приёмник TSOP38238 на GPIO4; TV-B-Gone, Custom IR, Jammer.
 - **Анонимность:** `anonAttacks` (по умолчанию вкл.) — случайные MAC/hostname/SSID в Wi-Fi атаках/Evil Portal, BLE Jammer/Spam/Sniffer. CLI: `settings anonAttacks 0|1`.
-- **Автосон:** по умолчанию 120 с (0…600, шаг 10), диммер за 5 с; в Config → «Screen Off». Миграция старого `/bruce.conf` (`dimmerSet == 60` → 120 с).
+- **Автосон:** по умолчанию 120 с (0…600, шаг 10), диммер за 5 с; в Config → «Screen Off». Миграция старого `/bruce.conf` (`dimmerSet == 60` → 120 с). На SSD1306 по таймауту экран реально гаснет (`0xAE`), первое нажатие любой кнопки будит и перерисовывает экран (в сборке 11).
 - **Файлы:** SD-слота на этой плате нет → LittleFS 256 КБ (Files работает с внутренней памятью; SD-шина опционально GPIO4/3/5/7, но не распаяна).
 - **Прочее:** UART RX/TX = GPIO20/21 (свободные пины выведены на гнёзда), NRF24/CC1101/SD не паяются.
 
@@ -63,7 +67,7 @@ Windows, PowerShell (порт COM11 заменить на свой):
 
 Или в Arduino IDE / Flash Download Tool: адрес `0x0`, режим DIO, 80 МГц, 4 МБ. После прошивки ESP перезагружается, через ~3 с появляется главное меню (перед ним — заставка Эллен).
 
-SHA256 образа: `115B298D3C0BD4BE68BA7F69E94626214897BBB8E74742344810E54CB39D246B`.
+SHA256 образа: `5C92325378A1659BAFF4D30EC6A5BD027C1B70811D9B1F0A2AD923360F441483`.
 
 > ⚠️ Полный образ по адресу `0x0` стирает NVS, где хранятся ключи спаривания BLE. После перепрошивки, если ПК помнит старое устройство, отвяжите его в Windows (Параметры → Bluetooth → удалить устройство) и спарьте заново.
 
@@ -95,7 +99,7 @@ pio run -e ESP32-C3-SuperMini-OLED
 ### Релиз v1.0.0
 
 В [Releases](https://github.com/inalivaiko550-eng/bruce-c3-supermini-oled/releases/tag/v1.0.0) лежат:
-- `Bruce-ESP32-C3-SuperMini-OLED.bin` — прошивка (сборка 10, с Bad BLE, выбором ПК, пранк-скриптами, Swift Pair и `Forget paired`);
+- `Bruce-ESP32-C3-SuperMini-OLED.bin` — прошивка (сборка 11: Bad BLE, выбор ПК, пранк-скрипты, Swift Pair, `Forget paired`, фикс ребута после Sleep, восстановление SSD1306 и журнал сбросов `/reset.log`);
 - `BruceC3_Ellen.kicad_pcb` и `BruceC3_Ellen.kicad_pro` — проект платы KiCad 10;
 - `BruceC3_Ellen_v1.0_gerbers.zip` — герберы + drill для заказа платы;
 - `BOM.md` / `BOM.csv` — перечень компонентов;
